@@ -238,13 +238,13 @@ func get_water_sample(pos: Vector3) -> Dictionary:
 	var network := get_node_or_null("WaterNetwork")
 	if network != null and network.has_method("sample_water"):
 		return network.sample_water(pos)
-	if is_in_lake(pos) and pos.y <= 1.07:
+	if is_in_lake(pos) and pos.y <= 0.37:
 		return {
 			"in_water": true,
 			"kind": "lake",
-			"surface_height": 0.72,
+			"surface_height": 0.02,
 			"depth_limit": -2.55,
 			"current": Vector3.ZERO,
-			"underwater": pos.y < 0.57
+			"underwater": pos.y < -1.18
 		}
 	return {"in_water": false, "kind": "none", "current": Vector3.ZERO}
