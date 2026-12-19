@@ -113,27 +113,16 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null)
 		container.add_child(waterfall)
 		waterfall_index += 1
 
-	# Coastal cells are actual water surfaces too; keep them at the region's
-	# configured sea level rather than leaving them as planner-only metadata.
-	var ocean_index := 0
-	var sea_level := float(plan.get("sea_level", -0.35))
-	var depth := int(plan.get("grid_depth", 0))
-	for ocean_cell_value in plan.get("ocean_cells", plan.get("ocean_edge_cells", [])):
-		var ocean_cell: Vector2i = ocean_cell_value
-		if ocean_cell.x < 0 or ocean_cell.x >= width or ocean_cell.y < 0 or ocean_cell.y >= depth:
-			continue
+	# Merge coastal edge cells into one mesh instead of creating hundreds
+	# of separate plane nodes along a large shoreline.
+	var ocean_edge_cells: Array = plan.get("ocean_cells", plan.get("ocean_edge_cells", []))
+	if not ocean_edge_cells.is_empty():
 		var ocean := MeshInstance3D.new()
-		ocean.name = "GeneratedCoastalOcean_%03d" % ocean_index
-		ocean.mesh = _create_ocean_tile_mesh(cell_size)
+		ocean.name = "GeneratedCoastalOceanSurface"
+		ocean.mesh = _create_ocean_edge_mesh(ocean_edge_cells, width, int(plan.get("grid_depth", 0)), cell_size, float(plan.get("sea_level", -0.35)) + 0.04 - origin.y)
 		ocean.material_override = material
 		ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		ocean.position = Vector3(
-			(float(ocean_cell.x) + 0.5) * cell_size,
-			sea_level + 0.04 - origin.y,
-			(float(ocean_cell.y) + 0.5) * cell_size
-		)
 		container.add_child(ocean)
-		ocean_index += 1
 	return container
 
 static func _create_river_mesh(
@@ -238,10 +227,35 @@ static func _create_waterfall_mesh(
 	surface.generate_normals()
 	return surface.commit()
 
-static func _create_ocean_tile_mesh(cell_size: float) -> PlaneMesh:
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(cell_size, cell_size)
-	return mesh
+static func _create_ocean_edge_mesh(
+	edge_cells: Array,
+	grid_width: int,
+	grid_depth: int,
+	cell_size: float,
+	local_sea_level: float
+) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for cell_value in edge_cells:
+		var cell: Vector2i = cell_value
+		if cell.x < 0 or cell.x >= grid_width or cell.y < 0 or cell.y >= grid_depth:
+			continue
+		var x0 := float(cell.x) * cell_size
+		var x1 := x0 + cell_size
+		var z0 := float(cell.y) * cell_size
+		var z1 := z0 + cell_size
+		var p00 := Vector3(x0, local_sea_level, z0)
+		var p10 := Vector3(x1, local_sea_level, z0)
+		var p01 := Vector3(x0, local_sea_level, z1)
+		var p11 := Vector3(x1, local_sea_level, z1)
+		var uv00 := Vector2(float(cell.x) / float(grid_width), float(cell.y) / float(grid_depth))
+		var uv10 := uv00 + Vector2(1.0 / float(grid_width), 0.0)
+		var uv01 := uv00 + Vector2(0.0, 1.0 / float(grid_depth))
+		var uv11 := uv00 + Vector2(1.0 / float(grid_width), 1.0 / float(grid_depth))
+		_add_triangle(surface, p00, p01, p10, uv00, uv01, uv10)
+		_add_triangle(surface, p10, p01, p11, uv10, uv01, uv11)
+	surface.generate_normals()
+	return surface.commit()
 
 static func _add_triangle(
 	surface: SurfaceTool,
