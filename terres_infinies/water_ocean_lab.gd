@@ -34,6 +34,14 @@ func _ready() -> void:
 	var ocean_sample: Dictionary = water_network.sample_water(Vector3(0.0, -0.35, 50.0))
 	var ocean_region := water_network.get_node_or_null("BoujieInfiniteOcean") as Node3D
 	var waterfall := water_network.get_node_or_null("Cliff waterfall") as MeshInstance3D
+	if absf(float(lake_sample.get("surface_height", 99.0)) - 0.02) > 0.001:
+		push_error("BOUJIE_WATER_LAB_FAILED: lake surface is not aligned with the shoreline datum.")
+		get_tree().quit(1)
+		return
+	if absf(float(river_sample.get("surface_height", 99.0)) - 0.02) > 0.001:
+		push_error("BOUJIE_WATER_LAB_FAILED: river surface is not aligned with the riverbank datum.")
+		get_tree().quit(1)
+		return
 	if not bool(lake_sample.get("in_water", false)):
 		push_error("BOUJIE_WATER_LAB_FAILED: lake sample was not detected.")
 		get_tree().quit(1)
