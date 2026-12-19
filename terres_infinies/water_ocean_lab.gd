@@ -100,8 +100,18 @@ func _ready() -> void:
 			fish_count += 1
 		if String(child.name) == "Underwater seagrass":
 			vegetation_count += 1
-	if fish_count < 6 or vegetation_count < 20 or water_network.get_node_or_null("Submerged ruin lintel") == null:
-		push_error("BOUJIE_WATER_LAB_FAILED: underwater fish, vegetation or ruins are missing.")
+	var ruin_lintel := water_network.get_node_or_null("Submerged ruin lintel")
+	print("ECOLOGY_DEBUG fish=%d vegetation=%d ruin=%s direct_children=%d" % [fish_count, vegetation_count, str(ruin_lintel != null), water_network.get_child_count()])
+	if fish_count < 6:
+		push_error("BOUJIE_WATER_LAB_FAILED: fish count is %d." % fish_count)
+		get_tree().quit(1)
+		return
+	if vegetation_count < 20:
+		push_error("BOUJIE_WATER_LAB_FAILED: seagrass count is %d." % vegetation_count)
+		get_tree().quit(1)
+		return
+	if ruin_lintel == null:
+		push_error("BOUJIE_WATER_LAB_FAILED: submerged ruin lintel is missing.")
 		get_tree().quit(1)
 		return
 
