@@ -35,6 +35,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_underwater_overlay()
 	_build_underwater_bubbles()
+	_build_water_feedback_audio()
 
 
 func _build_underwater_overlay() -> void:
@@ -84,7 +85,27 @@ func _build_underwater_bubbles() -> void:
 	add_child(bubbles)
 	_underwater_bubbles = bubbles
 
+
+func _build_water_feedback_audio() -> void:
+	var entry_audio := AudioStreamPlayer3D.new()
+	entry_audio.name = "WaterEntrySplash"
+	entry_audio.stream = preload("res://terres_infinies/water_ambience.gd").make_splash(21001, 0.34)
+	entry_audio.volume_db = -7.0
+	entry_audio.max_distance = 24.0
+	entry_audio.unit_size = 5.0
+	add_child(entry_audio)
+
+	var dive_audio := AudioStreamPlayer3D.new()
+	dive_audio.name = "WaterDiveSound"
+	dive_audio.stream = preload("res://terres_infinies/water_ambience.gd").make_splash(21002, 0.15, 0.62)
+	dive_audio.volume_db = -10.0
+	dive_audio.max_distance = 20.0
+	dive_audio.unit_size = 4.0
+	add_child(dive_audio)
+
+
 func _physics_process(delta: float) -> void:
+	var previous_state := state
 	_time += delta
 	var water_sample: Dictionary = {}
 	if world_ref != null and world_ref.has_method("get_water_sample"):
@@ -114,6 +135,15 @@ func _physics_process(delta: float) -> void:
 			state = MoveState.SWIMMING
 	elif state == MoveState.SWIMMING or state == MoveState.DIVING:
 		state = MoveState.AIRBORNE
+
+	if (state == MoveState.SWIMMING or state == MoveState.DIVING) and previous_state != MoveState.SWIMMING and previous_state != MoveState.DIVING:
+		var entry_audio := get_node_or_null("WaterEntrySplash") as AudioStreamPlayer3D
+		if entry_audio != null:
+			entry_audio.play()
+	elif state == MoveState.DIVING and previous_state == MoveState.SWIMMING:
+		var dive_audio := get_node_or_null("WaterDiveSound") as AudioStreamPlayer3D
+		if dive_audio != null:
+			dive_audio.play()
 
 	if near_cliff and Input.is_action_pressed("climb"):
 		state = MoveState.CLIMBING
