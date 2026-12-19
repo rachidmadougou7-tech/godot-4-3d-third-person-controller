@@ -311,12 +311,38 @@ func _animate_avatar(direction: Vector3) -> void:
 	_right_arm.rotation.x = -swing
 	_left_leg.rotation.x = -swing
 	_right_leg.rotation.x = swing
-	if state == MoveState.FREEFALL:
+
+	if state == MoveState.SWIMMING:
+		var swim_cycle := _time * 7.2
+		_left_arm.rotation.x = sin(swim_cycle) * 0.62
+		_right_arm.rotation.x = sin(swim_cycle + PI) * 0.62
+		_left_leg.rotation.x = sin(swim_cycle + PI * 0.5) * 0.28
+		_right_leg.rotation.x = sin(swim_cycle - PI * 0.5) * 0.28
+		_left_arm.rotation.z = 0.18
+		_right_arm.rotation.z = -0.18
+	elif state == MoveState.DIVING:
+		var dive_cycle := sin(_time * 5.2) * 0.09
+		_left_arm.rotation.x = -0.34 + dive_cycle
+		_right_arm.rotation.x = -0.34 - dive_cycle
+		_left_leg.rotation.x = sin(_time * 5.2 + PI) * 0.16
+		_right_leg.rotation.x = sin(_time * 5.2) * 0.16
+		_left_arm.rotation.z = 0.34
+		_right_arm.rotation.z = -0.34
+	elif state == MoveState.CLIMBING:
+		var climb_cycle := sin(_time * 5.5) * 0.52
+		_left_arm.rotation.x = climb_cycle
+		_right_arm.rotation.x = -climb_cycle
+		_left_leg.rotation.x = -climb_cycle * 0.7
+		_right_leg.rotation.x = climb_cycle * 0.7
+		_left_arm.rotation.z = 0.08
+		_right_arm.rotation.z = -0.08
+	elif state == MoveState.FREEFALL:
 		_left_arm.rotation.z = 0.95
 		_right_arm.rotation.z = -0.95
 	else:
 		_left_arm.rotation.z = lerpf(_left_arm.rotation.z, 0.08, 5.0 * get_physics_process_delta_time())
 		_right_arm.rotation.z = lerpf(_right_arm.rotation.z, -0.08, 5.0 * get_physics_process_delta_time())
+
 	_visual.scale.y = lerpf(_visual.scale.y, 1.0, 8.0 * get_physics_process_delta_time())
 	if Vector2(direction.x, direction.z).length() > 0.1 and state != MoveState.SWIMMING and state != MoveState.DIVING:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), 8.0 * get_physics_process_delta_time())
