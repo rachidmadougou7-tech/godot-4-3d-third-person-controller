@@ -89,9 +89,10 @@ is not an infinite region streamer, and generated regional water geometry is not
 yet connected to the main playable map or the player's generated-region water
 sampler. The builder materializes river paths, lake candidates and waterfall
 edges as mesh nodes. Coastal water is flood-filled inward from the region edge,
-then rendered as a set of ocean tiles; enclosed inland low basins are not
-misclassified as open ocean. Deterministic CI checks cover coastal tile meshes,
-waterfall meshes and connected-versus-enclosed ocean classification.
+then merged into one ocean surface mesh using the Boujie water material.
+Enclosed inland low basins are excluded from the open ocean. Deterministic CI
+checks cover merged coastal mesh coverage, waterfall geometry and
+connected-versus-enclosed ocean classification.
 
 ## Biome-aware distribution planner
 
