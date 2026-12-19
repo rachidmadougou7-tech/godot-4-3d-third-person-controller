@@ -11,9 +11,9 @@ func _run_terrain_test() -> void:
 
 	var camera := Camera3D.new()
 	camera.position = Vector3(0.0, 28.0, 38.0)
-	camera.look_at(Vector3.ZERO, Vector3.UP)
 	camera.current = true
 	scene_root.add_child(camera)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
 
 	var terrain_script: Script = preload("res://addons/SimpleTerrain/SimpleTerrain.gd")
 	var terrain := terrain_script.new() as Node3D
