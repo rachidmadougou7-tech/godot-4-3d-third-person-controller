@@ -85,8 +85,12 @@ biome-aware `WaterDistributionPlanner` plan. The CI lab verifies that the
 terrain chunks, collision and heightmap-to-water-plan pipeline all work.
 
 This is a tested bridge, not yet the production world generator: SimpleTerrain
-is not an infinite region streamer, and the generated biome plan is not yet
-drawing all planned rivers, lakes and waterfalls into the main playable map.
+is not an infinite region streamer, and generated regional water geometry is not
+yet connected to the main playable map or the player's generated-region water
+sampler. The builder now materializes river paths, lake candidates, waterfall
+edges and coastal ocean-edge cells as mesh nodes. Deterministic CI checks confirm
+that every generated mountain waterfall edge and coastal ocean-edge cell becomes
+a non-empty mesh.
 
 ## Biome-aware distribution planner
 
