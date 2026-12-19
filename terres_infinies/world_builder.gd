@@ -452,11 +452,11 @@ func _add_biome_scatter(heightmap: Texture2D, region_center: Vector3, biome: Str
 			if normalized_height > 0.22:
 				_add_bush(world_position, rng.randf_range(0.52, 1.0))
 		elif biome == &"desert":
-			var size := Vector3(rng.randf_range(0.8, 2.1), rng.randf_range(0.45, 1.25), rng.randf_range(0.8, 2.0))
-			_add_rock("Desert outcrop", world_position, size, _mat(Color(0.55, 0.42, 0.27)))
+			var desert_size := Vector3(rng.randf_range(0.8, 2.1), rng.randf_range(0.45, 1.25), rng.randf_range(0.8, 2.0))
+			_add_rock("Desert outcrop", world_position, desert_size, _mat(Color(0.55, 0.42, 0.27)))
 		else:
-			var size := Vector3(rng.randf_range(1.0, 2.5), rng.randf_range(0.8, 1.9), rng.randf_range(1.0, 2.4))
-			_add_rock("Highland outcrop", world_position, size, _mat(Color(0.40, 0.41, 0.39)))
+			var mountain_size := Vector3(rng.randf_range(1.0, 2.5), rng.randf_range(0.8, 1.9), rng.randf_range(1.0, 2.4))
+			_add_rock("Highland outcrop", world_position, mountain_size, _mat(Color(0.40, 0.41, 0.39)))
 
 
 func _build_forest() -> void:
