@@ -54,6 +54,12 @@ treat a repository discovery as an integration.
   local lake candidates, waterfall edges, coastal ocean-edge cells and dry-land
   ratio. Coverage now counts unique wet cells so river/lake/coast overlaps are
   not double-counted.
+- `WaterRegionBuilder` now materializes planned river, lake and waterfall meshes
+  plus one coastal ocean surface tile for each valid ocean-edge cell. The
+  heightmap-to-plan bridge preserves the configured sea level; a deterministic
+  coastal-heightmap regression checks every planned ocean-edge cell becomes a
+  non-empty mesh. This is generated region geometry, not yet connected to the
+  main streamed world.
 - Procedural PCM ambience loops now feed four spatial emitters: ocean, waterfall,
   river and lake. The water lab checks non-empty streams, forward looping and
   identical first/last PCM samples to guard against loop clicks.
