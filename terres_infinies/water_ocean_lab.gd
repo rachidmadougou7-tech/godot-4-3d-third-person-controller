@@ -55,5 +55,43 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("BOUJIE_WATER_LAB_OK ocean_meshes=%d lake=ok underwater=ok river=ok current=ok waterfall=ok coast=ok" % generated_meshes)
+	var grid_width := 24
+	var grid_depth := 24
+	var elevations := PackedFloat32Array()
+	for z in range(grid_depth):
+		for x in range(grid_width):
+			var height := 18.0 - float(z) * 0.7 + absf(float(x) - 12.0) * 0.18
+			if x == 6 and z == 14:
+				height -= 6.0
+			if z == grid_depth - 1:
+				height = -1.0 + absf(float(x) - 12.0) * 0.04
+			elevations.append(height)
+
+	var tropical_plan := WaterDistributionPlanner.build_plan(elevations, grid_width, grid_depth, 1.0, &"tropical_forest", 123, 0.0)
+	var repeat_plan := WaterDistributionPlanner.build_plan(elevations, grid_width, grid_depth, 1.0, &"tropical_forest", 123, 0.0)
+	var coastal_plan := WaterDistributionPlanner.build_plan(elevations, grid_width, grid_depth, 1.0, &"coastal", 123, 0.0)
+	var tropical_profile := WaterRegionProfiles.get_profile(&"tropical_forest")
+	var desert_profile := WaterRegionProfiles.get_profile(&"desert")
+	if not bool(tropical_plan.get("valid", false)) or tropical_plan.get("river_paths", []).is_empty():
+		push_error("BOUJIE_WATER_LAB_FAILED: biome planner did not produce a river path.")
+		get_tree().quit(1)
+		return
+	if float(tropical_plan.get("dry_land_ratio", 0.0)) < 0.5:
+		push_error("BOUJIE_WATER_LAB_FAILED: planner flooded too much of the region.")
+		get_tree().quit(1)
+		return
+	if tropical_plan.get("river_paths", []).size() != repeat_plan.get("river_paths", []).size():
+		push_error("BOUJIE_WATER_LAB_FAILED: seeded water plan is not deterministic.")
+		get_tree().quit(1)
+		return
+	if float(desert_profile["river_roll"]) >= float(tropical_profile["river_roll"]):
+		push_error("BOUJIE_WATER_LAB_FAILED: desert profile is not drier than tropical forest.")
+		get_tree().quit(1)
+		return
+	if coastal_plan.get("ocean_edge_cells", []).is_empty():
+		push_error("BOUJIE_WATER_LAB_FAILED: coastal biome did not detect an ocean edge.")
+		get_tree().quit(1)
+		return
+
+	print("BOUJIE_WATER_LAB_OK ocean_meshes=%d lake=ok underwater=ok river=ok current=ok waterfall=ok coast=ok biome_planner=ok" % generated_meshes)
 	get_tree().quit(0)

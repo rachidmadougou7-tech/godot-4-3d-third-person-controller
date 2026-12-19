@@ -39,6 +39,18 @@ underwater audio, volumetric particles, fish or aquatic vegetation. These are
 prototype values for this showcase map, not yet a biome-wide procedural
 distribution system.
 
+## Biome-aware distribution planner
+
+A deterministic height-grid planner now exposes separate water profiles for
+tropical forest, wetland, savanna, arid, desert, mountain, coastal and volcanic
+regions. It traces downhill drainage, identifies river paths and local lake
+basins, marks waterfall candidates where the elevation drop is large enough,
+and detects ocean edges only for coastal profiles. Dry-land ratio is returned
+with each plan so regions are not filled indiscriminately. The showcase scene
+runs a seeded smoke test against a synthetic terrain grid. The planner is ready
+for the future streamed terrain generator; it does not yet populate every
+biome in the playable world.
+
 ## Known limits and gates
 
 - Upstream README reports testing on Godot 4.1.1; this project uses Godot 4.7.2.
