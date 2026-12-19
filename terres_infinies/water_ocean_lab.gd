@@ -58,6 +58,12 @@ func _ready() -> void:
 		push_error("BOUJIE_WATER_LAB_FAILED: waterfall mesh is missing.")
 		get_tree().quit(1)
 		return
+	var waterfall_spray := water_network.get_node_or_null("Waterfall spray") as CPUParticles3D
+	var plunge_pool := water_network.get_node_or_null("Waterfall plunge pool") as MeshInstance3D
+	if waterfall_spray == null or waterfall_spray.mesh == null or plunge_pool == null:
+		push_error("BOUJIE_WATER_LAB_FAILED: waterfall spray or plunge-pool foam is missing.")
+		get_tree().quit(1)
+		return
 	if not bool(ocean_sample.get("in_water", false)) or ocean_region == null:
 		push_error("BOUJIE_WATER_LAB_FAILED: coastal ocean region was not detected.")
 		get_tree().quit(1)
