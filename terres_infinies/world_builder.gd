@@ -157,7 +157,24 @@ func _build_biome_region(
 				var shore_height := 0.08 + noise.get_noise_2d(float(x) + 71.0, float(z) - 29.0) * 0.012
 				normalized_height = lerpf(normalized_height, shore_height, shore_blend)
 			height_image.set_pixel(x, z, Color(clampf(normalized_height, 0.02, 0.98), 0.0, 0.0, 1.0))
-	var heightmap := ImageTexture.create_from_image(height_image)
+	var terrain_origin := region_center + Vector3(-32.0, 0.0, -32.0)
+	var source_heightmap := ImageTexture.create_from_image(height_image)
+	var plan := WaterRegionBuilder.plan_from_heightmap(
+		source_heightmap,
+		terrain_origin,
+		Vector2(64.0, 64.0),
+		14.0,
+		biome,
+		seed_value,
+		-0.43 if coastal else -1.0
+	)
+	if not bool(plan.get("valid", false)):
+		push_warning("Biome region %s could not build its water plan: %s" % [region_id, str(plan.get("error", "unknown"))])
+		return
+	if biome == &"mountain":
+		_ensure_highland_waterfall(plan)
+	plan["region_id"] = region_id
+	var heightmap := _carve_biome_water_beds(height_image, plan, terrain_origin, 14.0)
 
 	var terrain := terrain_script.new() as Node3D
 	terrain.name = region_id + "Terrain"
@@ -175,22 +192,6 @@ func _build_biome_region(
 	terrain.position = region_center
 	add_child(terrain)
 
-	var terrain_origin := region_center + Vector3(-32.0, 0.0, -32.0)
-	var plan := WaterRegionBuilder.plan_from_heightmap(
-		heightmap,
-		terrain_origin,
-		Vector2(64.0, 64.0),
-		14.0,
-		biome,
-		seed_value,
-		-0.43 if coastal else -1.0
-	)
-	if not bool(plan.get("valid", false)):
-		push_warning("Biome region %s could not build its water plan: %s" % [region_id, str(plan.get("error", "unknown"))])
-		return
-	if biome == &"mountain":
-		_ensure_highland_waterfall(plan)
-	plan["region_id"] = region_id
 	var water_nodes := WaterRegionBuilder.build_water_nodes(plan, null, coastal)
 	if water_nodes != null:
 		water_nodes.name = region_id + "Water"
@@ -198,6 +199,55 @@ func _build_biome_region(
 	if network != null and network.has_method("register_generated_region"):
 		network.call("register_generated_region", plan)
 	_add_biome_scatter(heightmap, region_center, biome, seed_value)
+
+
+func _carve_biome_water_beds(height_image: Image, plan: Dictionary, terrain_origin: Vector3, height_scale: float) -> ImageTexture:
+	var width := int(plan.get("grid_width", 0))
+	var depth := int(plan.get("grid_depth", 0))
+	var elevations: PackedFloat32Array = plan.get("elevations", PackedFloat32Array())
+	if width < 3 or depth < 3 or elevations.size() != width * depth:
+		return ImageTexture.create_from_image(height_image)
+	var carve_depths := PackedFloat32Array()
+	carve_depths.resize(width * depth)
+	carve_depths.fill(0.0)
+
+	for path in plan.get("river_paths", []):
+		for cell_value in path:
+			var cell: Vector2i = cell_value
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					var x := cell.x + dx
+					var z := cell.y + dz
+					if x < 0 or x >= width or z < 0 or z >= depth:
+						continue
+					var index := z * width + x
+					var depth_value := 0.48 if dx == 0 and dz == 0 else 0.18
+					carve_depths[index] = maxf(carve_depths[index], depth_value)
+
+	for lake_cell_value in plan.get("lake_cells", []):
+		var lake_cell: Vector2i = lake_cell_value
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var x := lake_cell.x + dx
+				var z := lake_cell.y + dz
+				if x < 0 or x >= width or z < 0 or z >= depth:
+					continue
+				var index := z * width + x
+				var depth_value := 0.72 if dx == 0 and dz == 0 else 0.28
+				carve_depths[index] = maxf(carve_depths[index], depth_value)
+
+	var terrain_elevations := elevations.duplicate()
+	for index in range(carve_depths.size()):
+		if carve_depths[index] <= 0.0:
+			continue
+		var x := index % width
+		var z := index / width
+		var pixel := height_image.get_pixel(x, z)
+		var normalized_height := maxf(0.02, pixel.r - carve_depths[index] / height_scale)
+		height_image.set_pixel(x, z, Color(normalized_height, pixel.g, pixel.b, pixel.a))
+		terrain_elevations[index] = terrain_origin.y + normalized_height * height_scale
+	plan["terrain_elevations"] = terrain_elevations
+	return ImageTexture.create_from_image(height_image)
 
 
 func _ensure_highland_waterfall(plan: Dictionary) -> void:
