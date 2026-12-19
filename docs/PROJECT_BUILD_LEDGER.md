@@ -57,11 +57,18 @@ treat a repository discovery as an integration.
   basins remain separate. Coverage counts unique wet cells across overlapping
   river/lake/coast features.
 - `WaterRegionBuilder` materializes planned river, lake and waterfall meshes,
-  plus one coastal ocean surface tile per connected submerged cell. A
-  deterministic coastal-heightmap regression checks the full coastline mesh
-  output, and a synthetic flood-fill regression excludes sealed inland basins.
-  This is generated regional geometry, not yet connected to the main streamed
-  world.
+  plus one merged Boujie ocean surface for all connected submerged coastal cells.
+  The runtime sampler detects generated ocean, lake and river water and returns
+  surface height, depth limit, underwater state and river/ocean current.
+- The playable world now includes two 64 m SimpleTerrain regions: CoastalReach
+  and WesternDrylands. Their seeded heightmaps feed the water planner, and both
+  plans register with `WaterNetwork`, which routes player water queries through
+  generated regions before the fixed showcase fallback. The coast has a
+  connected multi-cell sea band; the desert region has no ocean cells.
+- CI checks terrain chunks/collision, generated waterfalls, merged coast mesh,
+  connected-bay versus sealed-basin classification, runtime water sampling and
+  world-level region registration. The world is still a fixed set of test
+  regions, not an infinite streamed biome system.
 - Procedural PCM ambience loops now feed four spatial emitters: ocean, waterfall,
   river and lake. The water lab checks non-empty streams, forward looping and
   identical first/last PCM samples to guard against loop clicks.
@@ -107,11 +114,11 @@ treat a repository discovery as an integration.
 
 ## Remaining work — water gate
 
-1. Pass the newest unique-water-cell planner CI run.
-2. Connect biome plans to actual terrain/region generation; current planner is
-   tested but does not yet populate a streamed world.
-3. Expand beyond the single showcase lake/river/waterfall/coast into multiple
-   independently seeded regions with dry gaps and biome-specific hydrology.
+1. Keep the current terrain, water geometry, sampler and world-region CI checks green.
+2. Expand the two prototype regions into a streamed region system with stable
+   seams, region loading/unloading and cross-region water continuity.
+3. Add more independently seeded biomes and longer hydrology networks, with dry
+   gaps and biome-specific water distribution.
 4. Add real water audio, splash/entry/exit transitions, better shoreline foam,
    underwater terrain detail and polished swim/dive animations.
 5. Validate rendering, touch interaction and frame time in Safari on iPhone XR.
