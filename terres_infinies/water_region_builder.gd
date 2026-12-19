@@ -118,7 +118,14 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null,
 		var waterfall := MeshInstance3D.new()
 		waterfall.name = "GeneratedWaterfall_%02d" % waterfall_index
 		waterfall.mesh = waterfall_mesh
-		waterfall.material_override = material
+		var waterfall_material := ShaderMaterial.new()
+		waterfall_material.shader = load("res://terres_infinies/generated_waterfall.gdshader")
+		waterfall_material.set_shader_parameter("water_tint", Color(0.18, 0.62, 0.72, 0.84))
+		waterfall_material.set_shader_parameter("flow_speed", 2.6)
+		waterfall_material.set_shader_parameter("streak_frequency", 24.0)
+		waterfall_material.set_shader_parameter("turbulence_scale", 28.0)
+		waterfall_material.set_shader_parameter("foam_strength", 0.42)
+		waterfall.material_override = waterfall_material
 		waterfall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		container.add_child(waterfall)
 		waterfall_index += 1
