@@ -1,4 +1,4 @@
-name: Deploy Terres Infinies preview to Cloudflare Pages
+name: Deploy Terres Infinies Godot preview to Cloudflare Worker
 
 on:
   workflow_dispatch:
@@ -9,6 +9,8 @@ on:
       - "terres_infinies/**"
       - "project.godot"
       - "export_presets.cfg"
+      - "wrangler.godot-preview.jsonc"
+      - "cloudflare-preview/**"
       - ".github/workflows/deploy-cloudflare-preview.yml"
 
 permissions:
@@ -42,10 +44,13 @@ jobs:
         run: |
           mkdir -p build/web
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html
+          test -s build/web/index.html
+          test -s build/web/index.wasm
+          test -s build/web/index.pck
 
-      - name: Deploy preview to Cloudflare Pages
+      - name: Deploy preview to Cloudflare Worker
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 90d339d2f897ae12559494d3a0475cc4
-          command: pages deploy build/web --project-name=terres-infinies-preview --branch=preview
+          command: deploy --config wrangler.godot-preview.jsonc
