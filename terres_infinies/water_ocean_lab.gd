@@ -133,6 +133,13 @@ func _ready() -> void:
 		push_error("BOUJIE_WATER_LAB_FAILED: desert did not retain more dry land than wetland.")
 		get_tree().quit(1)
 		return
+	for plan in [tropical_plan, desert_plan, wetland_plan, coastal_plan]:
+		var wet_count := int(plan.get("wet_cell_count", -1))
+		var dry_ratio := float(plan.get("dry_land_ratio", -1.0))
+		if wet_count < 0 or wet_count > grid_width * grid_depth or absf(dry_ratio - (1.0 - float(wet_count) / float(grid_width * grid_depth))) > 0.0001:
+			push_error("BOUJIE_WATER_LAB_FAILED: biome water coverage is not a unique-cell ratio.")
+			get_tree().quit(1)
+			return
 	if coastal_plan.get("ocean_edge_cells", []).is_empty():
 		push_error("BOUJIE_WATER_LAB_FAILED: coastal biome did not detect an ocean edge.")
 		get_tree().quit(1)
