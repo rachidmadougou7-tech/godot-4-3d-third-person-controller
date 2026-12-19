@@ -42,4 +42,4 @@ The inherited fork's art assets are CC BY-NC-SA 4.0. This preview is for non-com
 
 ## Export and validation
 
-No export has been produced or runtime-validated yet. Open with Godot 4.7, let the editor import assets, run the main scene, then test the Web export using Compatibility renderer. Safari/WebGL behavior and iPhone XR performance must be checked on the actual device before publishing a preview.
+The project imported and ran headlessly in Godot 4.7.2 CI. A Web Compatibility export was generated successfully and uploaded as the `terres-infinies-web-preview` artifact in GitHub Actions. Safari/WebGL behavior and iPhone XR performance have not yet been tested on the actual device.
