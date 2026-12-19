@@ -10,6 +10,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_lake()
 	_build_waterways()
+	_build_generated_biome_regions()
 	_build_forest()
 	_build_landmarks()
 	_build_lighting()
@@ -103,6 +104,81 @@ func _build_waterways() -> void:
 	var network := preload("res://terres_infinies/water_network.gd").new()
 	network.name = "WaterNetwork"
 	add_child(network)
+
+
+func _build_generated_biome_regions() -> void:
+	var terrain_script := load("res://addons/SimpleTerrain/SimpleTerrain.gd") as Script
+	if terrain_script == null:
+		push_warning("SimpleTerrain runtime script is unavailable; generated biome regions were skipped.")
+		return
+	var network := get_node_or_null("WaterNetwork")
+	_build_biome_region(terrain_script, network, "CoastalReach", Vector3(82.0, -3.0, 0.0), &"coastal", 55201, true)
+	_build_biome_region(terrain_script, network, "WesternDrylands", Vector3(-82.0, -3.0, 0.0), &"desert", 55202, false)
+
+
+func _build_biome_region(
+	terrain_script: Script,
+	network: Node,
+	region_id: String,
+	region_center: Vector3,
+	biome: StringName,
+	seed_value: int,
+	coastal: bool
+) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.frequency = 0.085 if coastal else 0.12
+	noise.fractal_octaves = 4
+	var height_image := Image.create(33, 33, false, Image.FORMAT_RF)
+	for z in range(33):
+		for x in range(33):
+			var edge_distance := float(mini(mini(x, 32 - x), mini(z, 32 - z)))
+			var edge_blend := clampf(edge_distance / 5.0, 0.0, 1.0)
+			var noise_value := noise.get_noise_2d(float(x), float(z))
+			var boundary_height := 0.214 + noise_value * 0.008
+			var interior_height := 0.38 + noise_value * 0.095 if coastal else 0.255 + noise_value * 0.035
+			var normalized_height := lerpf(boundary_height, interior_height, edge_blend)
+			if coastal:
+				var shore_blend := clampf((float(z) - 24.0) / 8.0, 0.0, 1.0)
+				var shore_height := 0.10 + noise.get_noise_2d(float(x) + 71.0, float(z) - 29.0) * 0.012
+				normalized_height = lerpf(normalized_height, shore_height, shore_blend)
+			height_image.set_pixel(x, z, Color(clampf(normalized_height, 0.02, 0.98), 0.0, 0.0, 1.0))
+	var heightmap := ImageTexture.create_from_image(height_image)
+
+	var terrain := terrain_script.new() as Node3D
+	terrain.name = region_id + "Terrain"
+	terrain.set("centered", true)
+	terrain.set("terrain_xz_scale", 32.0)
+	terrain.set("terrain_height_scale", 14.0)
+	terrain.set("chunk_count", Vector2i(2, 2))
+	terrain.set("highest_lod_resolution", 4)
+	terrain.set("collision_shape_resolution", 3)
+	terrain.set("lod_dropoff_rate", 0.5)
+	terrain.set("use_collision", true)
+	terrain.set("heightmap_texture", heightmap)
+	terrain.position = region_center
+	add_child(terrain)
+
+	var terrain_origin := region_center + Vector3(-32.0, 0.0, -32.0)
+	var plan := WaterRegionBuilder.plan_from_heightmap(
+		heightmap,
+		terrain_origin,
+		Vector2(64.0, 64.0),
+		14.0,
+		biome,
+		seed_value,
+		-1.0
+	)
+	if not bool(plan.get("valid", false)):
+		push_warning("Biome region %s could not build its water plan: %s" % [region_id, str(plan.get("error", "unknown"))])
+		return
+	plan["region_id"] = region_id
+	var water_nodes := WaterRegionBuilder.build_water_nodes(plan)
+	if water_nodes != null:
+		water_nodes.name = region_id + "Water"
+		add_child(water_nodes)
+	if network != null and network.has_method("register_generated_region"):
+		network.call("register_generated_region", plan)
 
 
 func _build_forest() -> void:
