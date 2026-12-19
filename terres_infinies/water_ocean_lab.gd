@@ -28,7 +28,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 
 	var lake_sample: Dictionary = water_network.sample_water(Vector3(19.0, 0.0, 0.0))
-	var lake_dive_sample: Dictionary = water_network.sample_water(Vector3(19.0, -1.0, 0.0))
+	var lake_dive_sample: Dictionary = water_network.sample_water(Vector3(19.0, -1.5, 0.0))
 	var river_sample: Dictionary = water_network.sample_water(Vector3(-6.0, 0.0, -6.7))
 	var river_current: Vector3 = river_sample.get("current", Vector3.ZERO)
 	var ocean_sample: Dictionary = water_network.sample_water(Vector3(0.0, -0.35, 50.0))
