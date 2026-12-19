@@ -11,9 +11,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: godot-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,4 +36,12 @@ jobs:
         run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --quit-after 5
 
       - name: Run Boujie ocean geometry smoke test
-        run: ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --scene res://terres_infinies/water_ocean_lab.tscn
+        shell: bash
+        run: |
+          set +e
+          output=$(./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --scene res://terres_infinies/water_ocean_lab.tscn --quit-after 60 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          printf '%s\n' "$output" | grep -q "BOUJIE_WATER_LAB_OK" || { echo "Water smoke test did not report success."; exit 1; }
