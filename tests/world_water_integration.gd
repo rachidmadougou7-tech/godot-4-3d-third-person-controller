@@ -36,6 +36,32 @@ func _run_world_water_test() -> void:
 		quit(1)
 		return
 
+	# Every biome now uses a 129x129 heightfield; verify meaningful relief
+	# instead of accepting a flat placeholder plane as a completed landscape.
+	for region_name in ["CoastalReachTerrain", "WesternDrylandsTerrain", "NorthernHighlandsTerrain", "EasternWetlandsTerrain", "SouthernCoastTerrain"]:
+		var terrain_node := world.get_node_or_null(region_name) as Node3D
+		var terrain_heightmap := terrain_node.get("heightmap_texture") as Texture2D if terrain_node != null else null
+		var terrain_image := terrain_heightmap.get_image() if terrain_heightmap != null else null
+		if terrain_image == null or terrain_image.get_width() != 129 or terrain_image.get_height() != 129:
+			push_error("WORLD_WATER_LAB_FAILED: biome terrain must use a 129x129 high-resolution heightfield: " + region_name)
+			scene_root.queue_free()
+			await process_frame
+			quit(1)
+			return
+		var lowest_height := 1.0
+		var highest_height := 0.0
+		for sample_z in range(0, 129, 4):
+			for sample_x in range(0, 129, 4):
+				var sample_height := terrain_image.get_pixel(sample_x, sample_z).r
+				lowest_height = minf(lowest_height, sample_height)
+				highest_height = maxf(highest_height, sample_height)
+		if highest_height - lowest_height < 0.055:
+			push_error("WORLD_WATER_LAB_FAILED: biome heightfield lacks meaningful hills, basins or ridges: " + region_name)
+			scene_root.queue_free()
+			await process_frame
+			quit(1)
+			return
+
 	var plans: Array = network.get("generated_region_plans")
 	if plans.size() != 5:
 		push_error("WORLD_WATER_LAB_FAILED: WaterNetwork did not register all five generated biome plans.")
