@@ -26,6 +26,33 @@ func _ready() -> void:
 	_build_river_surface()
 	_build_waterfall()
 	_build_underwater_ecology()
+	_build_water_audio()
+
+func _build_water_audio() -> void:
+	_add_water_ambience("OceanAmbience", Vector3(0.0, -0.2, 54.0), 12031, 0.035, 0.22, 0.24, -25.0, 220.0, 18.0)
+	_add_water_ambience("WaterfallAmbience", Vector3(-14.25, 2.0, -8.0), 12032, 0.24, 0.58, 0.25, -19.0, 42.0, 7.0)
+	_add_water_ambience("RiverAmbience", Vector3(0.0, 0.02, -4.0), 12033, 0.12, 0.34, 0.17, -24.0, 48.0, 8.0)
+
+func _add_water_ambience(
+	node_name: String,
+	position: Vector3,
+	seed_value: int,
+	filter_amount: float,
+	swell_frequency: float,
+	amplitude: float,
+	volume_db: float,
+	max_distance: float,
+	unit_size: float
+) -> void:
+	var player := AudioStreamPlayer3D.new()
+	player.name = node_name
+	player.position = position
+	player.stream = WaterAmbience.make_loop(seed_value, filter_amount, swell_frequency, amplitude)
+	player.volume_db = volume_db
+	player.max_distance = max_distance
+	player.unit_size = unit_size
+	add_child(player)
+	player.play()
 
 func sample_water(position: Vector3) -> Dictionary:
 	if absf(position.x - LAKE_CENTER.x) <= LAKE_HALF_SIZE.x and absf(position.z - LAKE_CENTER.y) <= LAKE_HALF_SIZE.y and position.y <= LAKE_SURFACE + 0.35:
