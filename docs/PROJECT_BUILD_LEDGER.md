@@ -63,6 +63,8 @@ treat a repository discovery as an integration.
   `9fe9fd07d8d78eef60572d183e1e4fcce328b4a8`.
 - Animated waterfall plunge-pool foam passed the water lab on commit
   `4d4f3354edc965c42505d302e515def18c017a8a`.
+- Distinct swim, dive and climb limb cycles passed the water-lab animation
+  assertions on commit `d727644a85df8b80d0689724737fd9c33384e219`.
 
 ### Latest validation checkpoint
 
