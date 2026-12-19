@@ -54,6 +54,9 @@ treat a repository discovery as an integration.
   local lake candidates, waterfall edges, coastal ocean-edge cells and dry-land
   ratio. Coverage now counts unique wet cells so river/lake/coast overlaps are
   not double-counted.
+- Procedural PCM ambience loops now feed four spatial emitters: ocean, waterfall,
+  river and lake. The water lab checks non-empty streams, forward looping and
+  identical first/last PCM samples to guard against loop clicks.
 
 ### Latest validation checkpoint
 
@@ -62,8 +65,9 @@ treat a repository discovery as an integration.
   regression checks.
 - The combined waterfall/joystick fixes were validated at commit
   `d235720bf92259b71cad4b82da0fd01613896b31`.
-- The unique-cell water-coverage correction and its matching regression test are
-  newer than that checkpoint; their own CI run must pass before relying on them.
+- Commit `c5c1373f304976e0a8a449f6d17725c7cc0e5cc1` passed the combined
+  water lab after adding the four spatial ambience loops and seamless PCM loop
+  boundary assertions.
 
 ## Fork and addon review ledger
 
