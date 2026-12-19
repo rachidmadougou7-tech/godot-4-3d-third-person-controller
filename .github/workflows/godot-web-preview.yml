@@ -1,10 +1,13 @@
-name: Build Web preview
+name: Build Godot Web preview
 
 on:
   push:
     branches:
-      - terres-infinies-godot-foundation
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   web-preview:
@@ -34,11 +37,14 @@ jobs:
         run: |
           mkdir -p build/web
           ./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html
+          test -s build/web/index.html
+          test -s build/web/index.wasm
+          test -s build/web/index.pck
 
       - name: Upload preview artifact
         uses: actions/upload-artifact@v4
         with:
-          name: terres-infinies-web-preview
+          name: terres-infinies-godot-web-preview
           path: build/web/
           if-no-files-found: error
           retention-days: 7
