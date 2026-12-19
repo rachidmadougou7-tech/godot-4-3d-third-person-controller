@@ -57,3 +57,14 @@ jobs:
           printf '%s\n' "$output"
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           printf '%s\n' "$output" | grep -q "SIMPLE_TERRAIN_LAB_OK" || { echo "SimpleTerrain compatibility test did not report success."; exit 1; }
+
+      - name: Run main-world biome water integration test
+        shell: bash
+        run: |
+          set +e
+          output=$(./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/world_water_integration.gd --quit-after 120 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          printf '%s\n' "$output" | grep -q "WORLD_WATER_LAB_OK" || { echo "World water integration test did not report success."; exit 1; }
