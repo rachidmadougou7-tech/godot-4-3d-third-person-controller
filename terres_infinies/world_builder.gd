@@ -139,8 +139,8 @@ func _build_biome_region(
 			var interior_height := 0.38 + noise_value * 0.095 if coastal else 0.255 + noise_value * 0.035
 			var normalized_height := lerpf(boundary_height, interior_height, edge_blend)
 			if coastal:
-				var shore_blend := clampf((float(z) - 24.0) / 8.0, 0.0, 1.0)
-				var shore_height := 0.10 + noise.get_noise_2d(float(x) + 71.0, float(z) - 29.0) * 0.012
+				var shore_blend := clampf((float(z) - 25.0) / 3.0, 0.0, 1.0)
+				var shore_height := 0.08 + noise.get_noise_2d(float(x) + 71.0, float(z) - 29.0) * 0.012
 				normalized_height = lerpf(normalized_height, shore_height, shore_blend)
 			height_image.set_pixel(x, z, Color(clampf(normalized_height, 0.02, 0.98), 0.0, 0.0, 1.0))
 	var heightmap := ImageTexture.create_from_image(height_image)
