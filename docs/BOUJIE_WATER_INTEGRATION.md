@@ -34,12 +34,25 @@ surface so it is hidden under terrain and appears beyond the beach. The water
 network samples lake, river and coastal-ocean regions separately and returns
 surface height, depth limit and current vectors. The player controller uses
 those samples for buoyancy, diving depth and current influence. A depth threshold
-also toggles a lightweight underwater color overlay; it does not yet include
-underwater audio or volumetric particles. The current demo now has low-poly
-procedural fish, seagrass clusters, submerged rocks and a small underwater ruin
-as placeholders for later replacement with higher-quality assets. These are
+also toggles animated underwater caustics and lightweight bubble particles. The
+water network now creates spatial ambience loops for the ocean, waterfall,
+river and lake using short procedural PCM streams, with seamless loop-boundary
+checks. The current demo now has low-poly procedural fish with tail animation,
+seagrass clusters, submerged rocks and a small underwater ruin as placeholders
+for later replacement with higher-quality assets. These are
 prototype values for this showcase map, not yet a biome-wide procedural
 distribution system.
+
+
+## Spatial water ambience
+
+`terres_infinies/water_ambience.gd` creates deterministic 16-bit PCM loops at
+runtime; no external audio download is required. Four spatial emitters are
+placed at the ocean, waterfall, stream and lake. Each stream has a loop range
+and a matched start/end sample to avoid a click at the loop boundary. The
+headless lab checks that every emitter has non-empty audio data, uses forward
+looping and has matching first/last PCM samples. This verifies resource
+construction and loop structure, not perceived sound quality on a device.
 
 ## Biome-aware distribution planner
 
@@ -74,7 +87,9 @@ Latest combined validation: commit `11fb678494ccb6586257e48ca78d48aa3f09b408`, G
 - The planner is still a tested planning component; it does not yet generate the full streamed biome map or place all river/lake/ocean networks in the playable world.
 - The current showcase has one main lake, one stream, one waterfall and one coast. It is not yet the intended multi-region hydrology system.
 - Underwater ambience, river/ocean/waterfall audio, splash transitions, shoreline foam distribution, underwater terrain detail and a proper swim/dive animation set remain outstanding.
-- The current particle and shader effects are functional prototypes; their appearance and frame-time cost still need browser rendering checks on Safari/iPhone XR.
+- The current particle, shader and generated-audio effects are functional prototypes;
+  their appearance, audibility and frame-time cost still need browser rendering
+  checks on Safari/iPhone XR.
 
 ## Known limits and gates
 
