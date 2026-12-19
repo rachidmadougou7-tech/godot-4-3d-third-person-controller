@@ -157,14 +157,17 @@ Build the compact biome showcase with authored landmarks, vegetation variation a
 ### Phase F — Preview and device validation
 Export, test in Safari and on iPhone XR, profile performance, fix blockers and publish a preview separate from production.
 
-### Phase G — Migration decision
-Only after preview approval, plan the replacement of the old Three.js production path. Preserve an archive/rollback point. Do not delete the original Three.js repository as part of the prototype work.
+### Phase G — Godot migration (approved and in progress)
+
+Godot is now the sole active engine. The Godot foundation is promoted to the repository's default `main` line after the migration commit is validated. The former Three.js implementation remains in its separate repository as an archive/rollback reference; it is no longer part of the active build or deployment path. The migration branch is retained as a checkpoint.
 
 ## 12. Current status
 
-- Existing Godot fork confirmed and isolated on a dedicated branch.
-- Upstream project is a RoboBlast/TPS demo, not yet Terres Infinies.
-- Godot project declares version 4.7 and Forward Plus.
-- Source code license: MIT.
-- Included art assets: CC BY-NC-SA 4.0; not cleared for commercial release.
-- No Terres Infinies gameplay systems or preview build have been completed or validated yet.
+- Godot 4.7.2 project configured with the Compatibility renderer and `terres_infinies/main.tscn` as the main scene.
+- First procedural showcase slice exists: forest clearing, lake basin, shoreline, rock formations, stone gateway/ruins and a climb-test cliff.
+- Temporary mannequin controller includes ground movement, running, jumping, air steering, freefall, basic climbing, swimming and diving, plus touch HUD and camera drag.
+- GitHub Actions headless validation passed on the migration branch.
+- GitHub Actions Web export passed and produced the `terres-infinies-web-preview` artifact.
+- Cloudflare deployment is configured for the isolated `terres-infinies-godot-preview` Worker. The last deploy attempt exported successfully but failed because the repository Actions secret `CLOUDFLARE_API_TOKEN` was unavailable.
+- Safari/iPhone XR runtime and performance testing remain pending; a successful CI export is not proof of device compatibility.
+- The inherited upstream art assets include CC BY-NC-SA 4.0 material and must be replaced or separately cleared before commercial distribution.
