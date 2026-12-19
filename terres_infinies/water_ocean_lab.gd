@@ -64,7 +64,7 @@ func _ready() -> void:
 		push_error("BOUJIE_WATER_LAB_FAILED: waterfall spray or plunge-pool foam is missing.")
 		get_tree().quit(1)
 		return
-	for ambience_name in ["OceanAmbience", "WaterfallAmbience", "RiverAmbience"]:
+	for ambience_name in ["OceanAmbience", "WaterfallAmbience", "RiverAmbience", "LakeAmbience"]:
 		var ambience := water_network.get_node_or_null(ambience_name) as AudioStreamPlayer3D
 		var ambience_stream := ambience.stream as AudioStreamWAV if ambience != null else null
 		if ambience == null or ambience_stream == null or ambience_stream.data.size() < 4 or ambience_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD:
