@@ -224,6 +224,25 @@ func _ready() -> void:
 		push_error("BOUJIE_WATER_LAB_FAILED: underwater bubble particles could not be enabled.")
 		get_tree().quit(1)
 		return
+	var left_arm := swimmer.get_node_or_null("TemporaryExplorerAvatar/Left arm") as MeshInstance3D
+	var right_arm := swimmer.get_node_or_null("TemporaryExplorerAvatar/Right arm") as MeshInstance3D
+	if left_arm == null or right_arm == null:
+		push_error("BOUJIE_WATER_LAB_FAILED: player limb animation rig is missing.")
+		get_tree().quit(1)
+		return
+	swimmer.set("_time", 0.5)
+	swimmer.set("state", 4)
+	swimmer.call("_animate_avatar", Vector3.ZERO)
+	if absf(left_arm.rotation.x) + absf(right_arm.rotation.x) < 0.1:
+		push_error("BOUJIE_WATER_LAB_FAILED: swimming arm cycle did not animate.")
+		get_tree().quit(1)
+		return
+	swimmer.set("state", 5)
+	swimmer.call("_animate_avatar", Vector3.ZERO)
+	if absf(left_arm.rotation.x - right_arm.rotation.x) < 0.01:
+		push_error("BOUJIE_WATER_LAB_FAILED: diving arm posture did not animate.")
+		get_tree().quit(1)
+		return
 	swimmer.global_position = Vector3(19.0, -4.0, 0.0)
 	swimmer.set("_water_depth_limit", -2.55)
 	swimmer.set("_water_surface_height", 0.02)
