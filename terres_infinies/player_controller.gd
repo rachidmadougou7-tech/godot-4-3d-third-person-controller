@@ -120,7 +120,9 @@ func _physics_process(delta: float) -> void:
 		_underwater_overlay.visible = underwater_now
 	if _underwater_bubbles != null:
 		_underwater_bubbles.emitting = underwater_now
-	var near_cliff: bool = world_ref != null and world_ref.is_near_cliff(global_position)
+	var near_cliff := false
+	if world_ref != null and world_ref.has_method("is_near_cliff"):
+		near_cliff = world_ref.is_near_cliff(global_position)
 	var move_input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var local_dir := Vector3(move_input.x, 0.0, move_input.y)
 	var direction := local_dir.rotated(Vector3.UP, camera_yaw)
