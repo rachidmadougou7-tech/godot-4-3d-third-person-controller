@@ -62,12 +62,6 @@ treat a repository discovery as an integration.
   output, and a synthetic flood-fill regression excludes sealed inland basins.
   This is generated regional geometry, not yet connected to the main streamed
   world.
-- `WaterRegionBuilder` now materializes planned river, lake and waterfall meshes
-  plus one coastal ocean surface tile for each valid ocean-edge cell. The
-  heightmap-to-plan bridge preserves the configured sea level; a deterministic
-  coastal-heightmap regression checks every planned ocean-edge cell becomes a
-  non-empty mesh. This is generated region geometry, not yet connected to the
-  main streamed world.
 - Procedural PCM ambience loops now feed four spatial emitters: ocean, waterfall,
   river and lake. The water lab checks non-empty streams, forward looping and
   identical first/last PCM samples to guard against loop clicks.
