@@ -67,6 +67,15 @@ are attached.
 
 ## Terrain-heightmap water planning bridge
 
+The isolated 64 m SimpleTerrain heightmap test produces three river paths and
+two lake candidates for the seeded tropical-forest plan; `WaterRegionBuilder`
+turns those into five non-empty water mesh nodes. The same heightmap is also
+planned as desert and wetland, and the regression test confirms the desert
+retains a higher dry-land ratio than the wetland. This validates the data-to-mesh
+pipeline in a test region; the main world still needs region streaming and
+terrain-aligned integration.
+
+
 The CC0 SimpleTerrain runtime core has been staged under
 `addons/SimpleTerrain/` for an isolated compatibility test. Its GDScript
 heightmap terrain, four chunk LOD meshes and `HeightMapShape3D` collision
