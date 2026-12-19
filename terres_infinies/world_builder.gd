@@ -419,29 +419,44 @@ func _add_biome_scatter(heightmap: Texture2D, region_center: Vector3, biome: Str
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 900
 	var region_origin := region_center + Vector3(-32.0, 0.0, -32.0)
-	for index in range(14 if biome == &"coastal" else 18):
-		var grid_x := rng.randi_range(3, 29)
-		var grid_z := rng.randi_range(3, 29)
-		if biome == &"coastal" and grid_z > 23:
+	# The biome heightmaps are 129x129 at 0.5m spacing. Sampling them as
+	# 33x33 used to leave most of every region completely undecorated.
+	var scatter_count := 44
+	match String(biome):
+		"coastal":
+			scatter_count = 48
+		"wetland":
+			scatter_count = 56
+		"desert":
+			scatter_count = 42
+		"mountain":
+			scatter_count = 58
+	for index in range(scatter_count):
+		var grid_x := rng.randi_range(4, 124)
+		var grid_z := rng.randi_range(4, 124)
+		# Keep heavy coastal vegetation away from the tidal/sandy edge.
+		if biome == &"coastal" and grid_z > 101:
 			continue
 		var normalized_height := image.get_pixel(grid_x, grid_z).r
 		var world_position := Vector3(
-			region_origin.x + float(grid_x) * 2.0,
+			region_origin.x + float(grid_x) * 0.5,
 			region_center.y + normalized_height * 14.0,
-			region_origin.z + float(grid_z) * 2.0
+			region_origin.z + float(grid_z) * 0.5
 		)
 		if biome == &"coastal":
-			if index % 3 == 0:
-				_add_tree(world_position, rng.randf_range(0.55, 0.95), rng)
+			if index % 4 == 0:
+				_add_tree(world_position, rng.randf_range(0.62, 1.08), rng)
 			else:
-				_add_bush(world_position, rng.randf_range(0.65, 1.1))
+				_add_bush(world_position, rng.randf_range(0.58, 1.12))
 		elif biome == &"wetland":
-			if normalized_height > 0.24:
-				_add_bush(world_position, rng.randf_range(0.55, 0.95))
+			if normalized_height > 0.22:
+				_add_bush(world_position, rng.randf_range(0.52, 1.0))
+		elif biome == &"desert":
+			var size := Vector3(rng.randf_range(0.8, 2.1), rng.randf_range(0.45, 1.25), rng.randf_range(0.8, 2.0))
+			_add_rock("Desert outcrop", world_position, size, _mat(Color(0.55, 0.42, 0.27)))
 		else:
-			var size := Vector3(rng.randf_range(1.0, 2.6), rng.randf_range(0.7, 1.7), rng.randf_range(1.0, 2.4))
-			var rock_color := Color(0.39, 0.40, 0.38) if biome == &"mountain" else Color(0.49, 0.39, 0.27)
-			_add_rock("Biome outcrop", world_position, size, _mat(rock_color))
+			var size := Vector3(rng.randf_range(1.0, 2.5), rng.randf_range(0.8, 1.9), rng.randf_range(1.0, 2.4))
+			_add_rock("Highland outcrop", world_position, size, _mat(Color(0.40, 0.41, 0.39)))
 
 
 func _build_forest() -> void:
