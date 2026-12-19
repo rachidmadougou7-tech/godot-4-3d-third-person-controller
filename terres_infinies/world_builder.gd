@@ -128,33 +128,64 @@ func _build_biome_region(
 	seed_value: int,
 	coastal: bool
 ) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = seed_value
-	noise.frequency = 0.085 if coastal else (0.18 if biome == &"wetland" else 0.12)
-	noise.fractal_octaves = 5 if biome == &"wetland" else 4
-	var height_image := Image.create(33, 33, false, Image.FORMAT_RF)
-	for z in range(33):
-		for x in range(33):
-			var edge_distance := float(mini(mini(x, 32 - x), mini(z, 32 - z)))
-			var edge_blend := clampf(edge_distance / 5.0, 0.0, 1.0)
-			var noise_value := noise.get_noise_2d(float(x), float(z))
-			var boundary_height := 0.214 + noise_value * 0.008
-			var interior_height := 0.255 + noise_value * 0.035
+	# Four deterministic noise scales create landforms rather than a single
+	# smooth noise sheet: broad geological masses, ridges, erosion and detail.
+	var macro_noise := FastNoiseLite.new()
+	macro_noise.seed = seed_value
+	macro_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	macro_noise.frequency = 0.052
+	macro_noise.fractal_octaves = 4
+	macro_noise.fractal_lacunarity = 2.05
+	macro_noise.fractal_gain = 0.48
+	var ridge_noise := FastNoiseLite.new()
+	ridge_noise.seed = seed_value + 101
+	ridge_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	ridge_noise.frequency = 0.115
+	ridge_noise.fractal_octaves = 3
+	var detail_noise := FastNoiseLite.new()
+	detail_noise.seed = seed_value + 307
+	detail_noise.frequency = 0.31
+	detail_noise.fractal_octaves = 2
+	var height_image := Image.create(129, 129, false, Image.FORMAT_RF)
+	for z in range(129):
+		for x in range(129):
+			var u := float(x) / 128.0
+			var v := float(z) / 128.0
+			var sx := float(x) * 0.25
+			var sz := float(z) * 0.25
+			var macro := macro_noise.get_noise_2d(sx, sz)
+			var ridge := 1.0 - absf(ridge_noise.get_noise_2d(sx * 0.82, sz * 0.82))
+			var detail := detail_noise.get_noise_2d(sx, sz)
+			var boundary_height := 0.214 + macro * 0.006
+			var interior_height := 0.30 + macro * 0.075 + detail * 0.012
 			match String(biome):
 				"coastal":
-					interior_height = 0.38 + noise_value * 0.095
+					# Rolling headlands descend into a broad, gently terraced shore.
+					var headland := maxf(0.0, ridge - 0.48)
+					interior_height = 0.39 + macro * 0.105 + headland * 0.075 + detail * 0.012
+				"desert":
+					# Wind-shaped dune bands sit over a rocky, undulating basin.
+					var dune := sin((u * 2.1 + v * 0.72 + macro * 0.16) * TAU * 2.0)
+					interior_height = 0.31 + macro * 0.085 + dune * 0.045 + detail * 0.008
 				"wetland":
-					interior_height = 0.23 + noise_value * 0.055
+					# Low floodplain with shallow braided drainage channels.
+					var channel := absf(sin((u * 1.4 + macro * 0.12) * TAU * 2.0))
+					interior_height = 0.245 + macro * 0.045 + channel * 0.018 + detail * 0.006
 				"mountain":
-					var u := float(x) / 32.0
-					var v := float(z) / 32.0
-					interior_height = 0.90 - v * 0.25 + absf(u - 0.5) * 0.06 + noise_value * 0.015
-					if z >= 16:
-						interior_height -= 0.28
+					# A broad mountain spine, broken peaks and a deep lee-side valley.
+					var spine := maxf(0.0, ridge - 0.30)
+					var peak_mass := exp(-pow((u - 0.48) / 0.27, 2.0)) * 0.20
+					var valley := exp(-pow((v - 0.73) / 0.17, 2.0)) * 0.075
+					var escarpment := 0.0
+					if z >= 64:
+						escarpment = -0.19
+					interior_height = 0.57 + peak_mass + spine * 0.16 + macro * 0.055 + detail * 0.018 - valley + escarpment
+			var edge_distance := minf(minf(u, 1.0 - u), minf(v, 1.0 - v)) * 128.0
+			var edge_blend := smoothstep(0.0, 15.0, edge_distance)
 			var normalized_height := lerpf(boundary_height, interior_height, edge_blend)
 			if coastal:
-				var shore_blend := clampf((float(z) - 25.0) / 3.0, 0.0, 1.0)
-				var shore_height := 0.08 + noise.get_noise_2d(float(x) + 71.0, float(z) - 29.0) * 0.012
+				var shore_blend := smoothstep(100.0, 124.0, float(z))
+				var shore_height := 0.075 + macro_noise.get_noise_2d(sx + 71.0, sz - 29.0) * 0.014
 				normalized_height = lerpf(normalized_height, shore_height, shore_blend)
 			height_image.set_pixel(x, z, Color(clampf(normalized_height, 0.02, 0.98), 0.0, 0.0, 1.0))
 	var terrain_origin := region_center + Vector3(-32.0, 0.0, -32.0)
@@ -182,13 +213,13 @@ func _build_biome_region(
 	terrain.set("terrain_xz_scale", 32.0)
 	terrain.set("terrain_height_scale", 14.0)
 	terrain.set("chunk_count", Vector2i(2, 2))
-	terrain.set("highest_lod_resolution", 4)
-	terrain.set("collision_shape_resolution", 3)
+	terrain.set("highest_lod_resolution", 6)
+	terrain.set("collision_shape_resolution", 5)
 	terrain.set("lod_dropoff_rate", 0.5)
 	terrain.set("use_collision", true)
 	terrain.set("heightmap_texture", heightmap)
 	terrain.set("texture_0_albedo", _create_biome_albedo_texture(biome, seed_value))
-	terrain.set("texture_0_uv_scale", Vector2(18.0, 18.0))
+	terrain.set("texture_0_uv_scale", Vector2(12.0, 12.0))
 	terrain.position = region_center
 	add_child(terrain)
 
