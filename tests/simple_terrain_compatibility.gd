@@ -279,7 +279,44 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 
-	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls, " coastal_ocean_tiles=", generated_ocean_tiles, " runtime_sampling=ok")
+	# Verify the actual world builder registers and samples its generated
+	# coastal and dryland regions, not only isolated hand-built plans.
+	var world_builder_script: Script = preload("res://terres_infinies/world_builder.gd")
+	var generated_world := world_builder_script.new() as Node3D
+	scene_root.add_child(generated_world)
+	await process_frame
+	await create_timer(0.6).timeout
+	var coastal_terrain := generated_world.get_node_or_null("CoastalReachTerrain") as Node3D
+	var dryland_terrain := generated_world.get_node_or_null("WesternDrylandsTerrain") as Node3D
+	var generated_network := generated_world.get_node_or_null("WaterNetwork")
+	if coastal_terrain == null or dryland_terrain == null or generated_network == null:
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: world builder did not create both procedural biome regions.")
+		quit(1)
+		return
+	var registered_plans: Array = generated_network.get("generated_region_plans")
+	if registered_plans.size() != 2:
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: generated biome water plans were not registered with the world water network.")
+		quit(1)
+		return
+	var registered_coast: Dictionary = registered_plans[0]
+	var registered_dryland: Dictionary = registered_plans[1]
+	if (registered_coast.get("ocean_cells", []) as Array).is_empty() or not (registered_dryland.get("ocean_cells", []) as Array).is_empty():
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal and desert region water balance is incorrect.")
+		quit(1)
+		return
+	var registered_coast_cell: Vector2i = registered_coast["ocean_cells"][0]
+	var registered_origin: Vector3 = registered_coast["world_origin"]
+	var registered_cell_size := float(registered_coast["cell_size"])
+	var world_coast_sample := generated_network.call(
+		"sample_water",
+		registered_origin + Vector3((float(registered_coast_cell.x) + 0.5) * registered_cell_size, -0.9, (float(registered_coast_cell.y) + 0.5) * registered_cell_size)
+	) as Dictionary
+	if not bool(world_coast_sample.get("in_water", false)) or String(world_coast_sample.get("kind", "")) != "ocean":
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: world water network did not sample its generated coastal region.")
+		quit(1)
+		return
+
+	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls, " coastal_ocean_tiles=", generated_ocean_tiles, " runtime_sampling=ok", " world_regions=2")
 	mountain_water.free()
 	coastal_water.free()
 	scene_root.queue_free()
