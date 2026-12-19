@@ -300,7 +300,9 @@ func _run_terrain_test() -> void:
 		return
 	var registered_coast: Dictionary = registered_plans[0]
 	var registered_dryland: Dictionary = registered_plans[1]
-	if (int((registered_coast.get("ocean_cells", []) as Array).size()) < 99 or not (registered_dryland.get("ocean_cells", []) as Array).is_empty():
+	var registered_coast_ocean_cells: Array = registered_coast.get("ocean_cells", [])
+	var registered_dryland_ocean_cells: Array = registered_dryland.get("ocean_cells", [])
+	if registered_coast_ocean_cells.size() < 99 or not registered_dryland_ocean_cells.is_empty():
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal and desert region water balance is incorrect.")
 		quit(1)
 		return
