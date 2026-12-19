@@ -13,7 +13,7 @@ func _run_player_water_test() -> void:
 	player.set("_water_surface_height", 0.02)
 	player.set("_water_depth_limit", -3.0)
 	player.set("_water_current", Vector3(1.0, 0.0, 0.5))
-	player.global_position = Vector3.ZERO
+	player.global_position = Vector3(0.0, -1.5, 0.0)
 	player.velocity = Vector3.ZERO
 	player.call("_swim_move", Vector3.ZERO, 0.1, false)
 	if player.velocity.x <= 0.0 or player.velocity.z <= 0.0 or player.velocity.y <= 0.0:
