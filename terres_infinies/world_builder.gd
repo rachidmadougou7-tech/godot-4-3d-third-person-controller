@@ -75,6 +75,8 @@ func _build_lake() -> void:
 	water_mat.set_shader_parameter("WaveAmplitudes", PackedFloat32Array([0.9, 0.8, 0.6, 0.45, 0.35]))
 	water_mat.set_shader_parameter("WaveFrequencies", PackedFloat32Array([0.03, 0.055, 0.08, 0.12, 0.18]))
 	water_mat.set_shader_parameter("WaveSpeeds", PackedFloat32Array([0.65, 0.8, 0.55, 0.35, 0.25]))
+	water_mat.set_shader_parameter("WaveDirectionsDegrees", PackedFloat32Array([12.0, 78.0, 145.0, 210.0, 300.0]))
+	water_mat.set_shader_parameter("FoamWaveDirectionsDegrees", PackedFloat32Array([25.0, 95.0, 185.0, 275.0]))
 	water_mat.set_shader_parameter("FoamWaveSteepnesses", PackedFloat32Array([0.05, 0.03, 0.02, 0.01]))
 	water_mat.set_shader_parameter("FoamWaveAmplitudes", PackedFloat32Array([0.6, 0.5, 0.4, 0.3]))
 	water_mat.set_shader_parameter("FoamWaveFrequencies", PackedFloat32Array([0.02, 0.04, 0.08, 0.12]))
