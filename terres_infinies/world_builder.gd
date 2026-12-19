@@ -114,6 +114,9 @@ func _build_generated_biome_regions() -> void:
 	var network := get_node_or_null("WaterNetwork")
 	_build_biome_region(terrain_script, network, "CoastalReach", Vector3(82.0, -3.0, 6.0), &"coastal", 55201, true)
 	_build_biome_region(terrain_script, network, "WesternDrylands", Vector3(-82.0, -3.0, -16.0), &"desert", 55202, false)
+	_build_biome_region(terrain_script, network, "NorthernHighlands", Vector3(0.0, -3.0, -90.0), &"mountain", 55203, false)
+	_build_biome_region(terrain_script, network, "EasternWetlands", Vector3(146.0, -3.0, 6.0), &"wetland", 55204, false)
+	_build_biome_region(terrain_script, network, "SouthernCoast", Vector3(146.0, -3.0, 70.0), &"coastal", 55205, true)
 
 
 func _build_biome_region(
@@ -136,7 +139,16 @@ func _build_biome_region(
 			var edge_blend := clampf(edge_distance / 5.0, 0.0, 1.0)
 			var noise_value := noise.get_noise_2d(float(x), float(z))
 			var boundary_height := 0.214 + noise_value * 0.008
-			var interior_height := 0.38 + noise_value * 0.095 if coastal else 0.255 + noise_value * 0.035
+			var interior_height := 0.255 + noise_value * 0.035
+			match String(biome):
+				"coastal":
+					interior_height = 0.38 + noise_value * 0.095
+				"wetland":
+					interior_height = 0.23 + noise_value * 0.055
+				"mountain":
+					interior_height = 0.62 + noise_value * 0.07
+					if z >= 16:
+						interior_height -= 0.30
 			var normalized_height := lerpf(boundary_height, interior_height, edge_blend)
 			if coastal:
 				var shore_blend := clampf((float(z) - 25.0) / 3.0, 0.0, 1.0)
