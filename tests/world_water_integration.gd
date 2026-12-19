@@ -109,6 +109,14 @@ func _run_world_water_test() -> void:
 		quit(1)
 		return
 
+	var ocean_surface := coastal_water.get_node_or_null("GeneratedCoastalOceanSurface") as MeshInstance3D
+	if ocean_surface == null or ocean_surface.mesh == null or ocean_surface.mesh.get_faces().size() != ocean_cells.size() * 6:
+		push_error("WORLD_WATER_LAB_FAILED: coastal ocean cells were not rendered as a merged surface.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
 	for region_water in [coastal_water, dryland_water]:
 		for water_node in region_water.get_children():
 			var water_mesh := water_node as MeshInstance3D
