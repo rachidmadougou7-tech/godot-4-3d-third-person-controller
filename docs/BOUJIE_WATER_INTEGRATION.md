@@ -18,6 +18,13 @@ content.
 - Gerstner vertex waves and animated water texture waves.
 - Foam, Fresnel, depth tint/fog and screen-space refraction features in the shader.
 
+## Current prototype hookup
+
+The existing showcase lake now loads a duplicated Boujie ShaderMaterial with a reduced
+wave profile and a subdivided surface mesh. This is a first in-world integration,
+not a finished water system; the player still uses the prototype lake bounds and
+fixed water level for swim-state detection.
+
 ## Known limits and gates
 
 - Upstream README reports testing on Godot 4.1.1; this project uses Godot 4.7.2.

@@ -55,16 +55,32 @@ func _build_ground() -> void:
 		_add_rock("Ridge stone", p, Vector3(5.0, 2.5 + (n % 3), 4.0), rock)
 
 func _build_lake() -> void:
-	var water_mat := StandardMaterial3D.new()
-	water_mat.albedo_color = Color(0.10, 0.42, 0.49, 0.78)
-	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_mat.roughness = 0.19
-	water_mat.metallic = 0.08
-	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Use Boujie for the lake surface too, with a calmer wave profile than the ocean preset.
+	var water_mat := (load("res://addons/boujie_water_shader/prefabs/outset_ocean_material.tres") as ShaderMaterial).duplicate() as ShaderMaterial
+	water_mat.set_shader_parameter("albedo", Color(0.06, 0.34, 0.40, 0.42))
+	water_mat.set_shader_parameter("roughness", 0.22)
+	water_mat.set_shader_parameter("specular", 0.32)
+	water_mat.set_shader_parameter("refraction", 0.025)
+	water_mat.set_shader_parameter("refraction_opacity", 0.25)
+	water_mat.set_shader_parameter("shore_start_blend", 0.3)
+	water_mat.set_shader_parameter("shore_end_blend", 1.4)
+	water_mat.set_shader_parameter("color_deep", Color(0.02, 0.10, 0.16, 0.65))
+	water_mat.set_shader_parameter("color_shallow", Color(0.07, 0.38, 0.42, 0.25))
+	water_mat.set_shader_parameter("beers_law", 0.65)
+	water_mat.set_shader_parameter("WaveSteepnesses", PackedFloat32Array([0.055, 0.035, 0.02, 0.012, 0.008]))
+	water_mat.set_shader_parameter("WaveAmplitudes", PackedFloat32Array([0.9, 0.8, 0.6, 0.45, 0.35]))
+	water_mat.set_shader_parameter("WaveFrequencies", PackedFloat32Array([0.03, 0.055, 0.08, 0.12, 0.18]))
+	water_mat.set_shader_parameter("WaveSpeeds", PackedFloat32Array([0.65, 0.8, 0.55, 0.35, 0.25]))
+	water_mat.set_shader_parameter("FoamWaveSteepnesses", PackedFloat32Array([0.05, 0.03, 0.02, 0.01]))
+	water_mat.set_shader_parameter("FoamWaveAmplitudes", PackedFloat32Array([0.6, 0.5, 0.4, 0.3]))
+	water_mat.set_shader_parameter("FoamWaveFrequencies", PackedFloat32Array([0.02, 0.04, 0.08, 0.12]))
+	water_mat.set_shader_parameter("FoamWaveSpeeds", PackedFloat32Array([0.4, 0.6, 0.45, 0.3]))
 	var water := MeshInstance3D.new()
-	water.name = "Clear lake surface"
+	water.name = "Boujie lake surface"
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2(16.0, 18.0)
+	mesh.subdivide_width = 64
+	mesh.subdivide_depth = 72
 	water.mesh = mesh
 	water.material_override = water_mat
 	water.position = Vector3(LAKE_CENTER.x, 0.72, LAKE_CENTER.y)
