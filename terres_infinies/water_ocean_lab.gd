@@ -98,7 +98,7 @@ func _ready() -> void:
 	for child in water_network.get_children():
 		if String(child.name).begins_with("Fish_"):
 			fish_count += 1
-		if String(child.name).begins_with("Underwater seagrass"):
+		if String(child.name).begins_with("UnderwaterSeagrass_"):
 			vegetation_count += 1
 	var ruin_lintel := water_network.get_node_or_null("Submerged ruin lintel")
 	print("ECOLOGY_DEBUG fish=%d vegetation=%d ruin=%s direct_children=%d" % [fish_count, vegetation_count, str(ruin_lintel != null), water_network.get_child_count()])

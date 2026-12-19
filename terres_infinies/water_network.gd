@@ -220,7 +220,7 @@ func _build_underwater_ecology() -> void:
 			base_position = Vector3(rng.randf_range(-28.0, 28.0), -3.72, rng.randf_range(43.0, 70.0))
 		for blade_index in range(2):
 			var blade := MeshInstance3D.new()
-			blade.name = "Underwater seagrass"
+			blade.name = "UnderwaterSeagrass_%02d_%02d" % [cluster_index, blade_index]
 			var blade_mesh := CylinderMesh.new()
 			blade_mesh.top_radius = 0.012
 			blade_mesh.bottom_radius = 0.028
