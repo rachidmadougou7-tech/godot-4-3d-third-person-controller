@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-var player_ref: CharacterBody3D
+var player_ref
 var status_label: Label
 
 func _ready() -> void:
