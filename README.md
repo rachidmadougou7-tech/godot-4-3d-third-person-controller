@@ -13,7 +13,7 @@ A natural, cinematic, third-person open-world exploration game with distinct for
 - Gameplay and world systems: `terres_infinies/`
 - Web export preset: `export_presets.cfg`
 - Cloudflare preview configuration: `wrangler.godot-preview.jsonc`
-- Web preview URL target: `https://terres-infinies-godot-preview.rachidmadougou7.workers.dev`
+- Web preview URL target: `https://terres-infinies-3d-preview.rachidmadougou7.workers.dev`
 
 ## Build and validation
 
