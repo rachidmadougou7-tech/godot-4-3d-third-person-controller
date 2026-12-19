@@ -82,7 +82,7 @@ func _build_forest() -> void:
 	# Reuse the fork's existing wind-ready pine tree and grass scenes where available.
 	var inherited_tree: PackedScene = load("res://level/trees/tree.tscn")
 	var inherited_grass: PackedScene = load("res://level/grass/grass_chunk.tscn")
-	for i in range(78):
+	for i in range(45):
 		var x := rng.randf_range(-44.0, 9.0)
 		var z := rng.randf_range(-43.0, 43.0)
 		if absf(x) < 5.0 and absf(z) < 5.0:
@@ -96,16 +96,16 @@ func _build_forest() -> void:
 		else:
 			_add_tree(Vector3(x, 0.0, z), scale, rng)
 	if inherited_grass != null:
-		for i in range(26):
+		for i in range(12):
 			var grass_instance := inherited_grass.instantiate() as Node3D
 			grass_instance.position = Vector3(rng.randf_range(-42.0, 9.0), 0.02, rng.randf_range(-42.0, 42.0))
 			grass_instance.scale = Vector3.ONE * rng.randf_range(0.65, 1.15)
 			add_child(grass_instance)
-	for i in range(42):
+	for i in range(20):
 		var x := rng.randf_range(-42.0, 9.0)
 		var z := rng.randf_range(-42.0, 42.0)
 		_add_bush(Vector3(x, 0.0, z), rng.randf_range(0.65, 1.35))
-	for i in range(35):
+	for i in range(18):
 		var x := rng.randf_range(-38.0, 42.0)
 		var z := rng.randf_range(-43.0, 43.0)
 		if absf(x - LAKE_CENTER.x) < 10.0 and absf(z) < 11.0:
