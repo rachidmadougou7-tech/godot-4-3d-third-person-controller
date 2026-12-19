@@ -59,6 +59,8 @@ treat a repository discovery as an integration.
   identical first/last PCM samples to guard against loop clicks.
 - Generated non-looping splash and dive sounds are wired to water-entry and
   swim-to-dive transitions; the lab checks that both player audio resources load.
+- The complete water-audio resource set passed on commit
+  `9fe9fd07d8d78eef60572d183e1e4fcce328b4a8`.
 
 ### Latest validation checkpoint
 
@@ -80,6 +82,8 @@ treat a repository discovery as an integration.
 | Terrain3D | Reviewed | MIT, but C++ GDExtension; do not assume Web export compatibility. Test only if a proven Web build exists. |
 | MapGen by MarcelloMorettoni | Reviewed, not imported | Strong GDScript terrain/hydrology candidate, but repository metadata has no declared license and README targets Forward+; do not copy code/assets without explicit license clarification and renderer compatibility proof. |
 | Procedural Terrain Generator by EmberNoGlow | Reviewed | CC0, GDScript, heightmap-driven and tested on Godot 4.4; candidate for isolated compatibility test, not a complete open-world solution. |
+| SimpleTerrain by MajikayoGames | Reviewed | CC0, GDScript, chunked LOD and HeightMap collision; candidate for an isolated Godot 4.7.2 / GL Compatibility / Web test after the water gate. It consumes a heightmap and is not an infinite biome streamer by itself. |
+| SimpleXTerrain | Reviewed, rejected for current stack | MIT, but requires Godot .NET, .NET 8 and Terrain3D; this project is standard Godot/Web and avoids GDExtension dependencies. Do not import. |
 | Clipmap3D | Reviewed | Compute-shader terrain and Mobile/Forward+ focus; likely incompatible with current Web/GL Compatibility target until proven otherwise. |
 | TCA Weather System | Not yet integrated | Inspect license, Godot version, renderer and Web support before import. |
 | Water Shader / Terrain3D combo | Not yet integrated | Dependency and renderer compatibility must be checked before use. |
