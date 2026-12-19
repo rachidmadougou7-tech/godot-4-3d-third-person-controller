@@ -131,12 +131,22 @@ func _run_world_water_test() -> void:
 		return
 	var generated_waterfall_foam := 0
 	var generated_waterfall_spray := 0
+	var generated_waterfall_audio := 0
 	for waterfall_node in mountain_water.get_children():
 		var node_name := String(waterfall_node.name)
 		if node_name.begins_with("GeneratedWaterfallFoam_"):
 			generated_waterfall_foam += 1
 		elif node_name.begins_with("GeneratedWaterfallSpray_"):
 			generated_waterfall_spray += 1
+		elif node_name.begins_with("GeneratedWaterfallAmbience_"):
+			var waterfall_audio := waterfall_node as AudioStreamPlayer3D
+			if waterfall_audio == null or waterfall_audio.stream == null or waterfall_audio.max_distance <= 0.0:
+				push_error("WORLD_WATER_LAB_FAILED: generated waterfalls must have spatial ambience audio.")
+				scene_root.queue_free()
+				await process_frame
+				quit(1)
+				return
+			generated_waterfall_audio += 1
 		elif node_name.begins_with("GeneratedWaterfall_"):
 			var waterfall_mesh := waterfall_node as MeshInstance3D
 			var waterfall_material := waterfall_mesh.material_override as ShaderMaterial if waterfall_mesh != null else null
@@ -146,8 +156,8 @@ func _run_world_water_test() -> void:
 				await process_frame
 				quit(1)
 				return
-	if generated_waterfall_foam != mountain_waterfalls.size() or generated_waterfall_spray != mountain_waterfalls.size():
-		push_error("WORLD_WATER_LAB_FAILED: every generated waterfall must include plunge-pool foam and spray.")
+	if generated_waterfall_foam != mountain_waterfalls.size() or generated_waterfall_spray != mountain_waterfalls.size() or generated_waterfall_audio != mountain_waterfalls.size():
+		push_error("WORLD_WATER_LAB_FAILED: every generated waterfall must include plunge-pool foam, spray and spatial ambience audio.")
 		scene_root.queue_free()
 		await process_frame
 		quit(1)
