@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "terres-infinies-godot-preview",
+  "name": "terres-infinies-3d-preview",
   "main": "cloudflare-preview/worker.js",
   "compatibility_date": "2026-12-19",
   "assets": {
