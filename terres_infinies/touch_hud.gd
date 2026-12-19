@@ -64,6 +64,13 @@ class VirtualJoystick extends Control:
 func _ready() -> void:
 	_build_hud()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if _joystick != null:
+			_joystick.call("_reset")
+		for action in ["move_left", "move_right", "move_up", "move_down", "jump", "run", "dive", "climb"]:
+			Input.action_release(action)
+
 func _process(_delta: float) -> void:
 	if player_ref == null or status_label == null:
 		return
