@@ -26,6 +26,7 @@ var _water_surface_height := WATER_LEVEL
 var _water_depth_limit := -2.55
 var _water_current := Vector3.ZERO
 var _underwater_overlay: ColorRect
+var _underwater_bubbles: CPUParticles3D
 
 func _ready() -> void:
 	_make_input_actions()
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_build_avatar()
 	_build_camera()
 	_build_underwater_overlay()
+	_build_underwater_bubbles()
 
 
 func _build_underwater_overlay() -> void:
@@ -55,6 +57,33 @@ func _build_underwater_overlay() -> void:
 	_underwater_overlay = overlay
 
 
+
+func _build_underwater_bubbles() -> void:
+	var bubbles := CPUParticles3D.new()
+	bubbles.name = "UnderwaterBubbles"
+	bubbles.amount = 14
+	bubbles.lifetime = 1.35
+	bubbles.emitting = false
+	bubbles.direction = Vector3.UP
+	bubbles.spread = 22.0
+	bubbles.gravity = Vector3(0.0, 0.75, 0.0)
+	bubbles.initial_velocity_min = 0.35
+	bubbles.initial_velocity_max = 0.95
+	bubbles.scale_amount_min = 0.45
+	bubbles.scale_amount_max = 1.0
+	bubbles.position = Vector3(0.0, 1.0, 0.0)
+	var bubble_mesh := SphereMesh.new()
+	bubble_mesh.radius = 0.025
+	bubble_mesh.height = 0.05
+	var bubble_material := StandardMaterial3D.new()
+	bubble_material.albedo_color = Color(0.58, 0.86, 0.91, 0.48)
+	bubble_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bubble_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bubble_mesh.material = bubble_material
+	bubbles.mesh = bubble_mesh
+	add_child(bubbles)
+	_underwater_bubbles = bubbles
+
 func _physics_process(delta: float) -> void:
 	_time += delta
 	var water_sample: Dictionary = {}
@@ -65,8 +94,11 @@ func _physics_process(delta: float) -> void:
 	_water_depth_limit = float(water_sample.get("depth_limit", -2.55))
 	var sampled_current: Variant = water_sample.get("current", Vector3.ZERO)
 	_water_current = sampled_current if sampled_current is Vector3 else Vector3.ZERO
+	var underwater_now := bool(water_sample.get("underwater", false))
 	if _underwater_overlay != null:
-		_underwater_overlay.visible = bool(water_sample.get("underwater", false))
+		_underwater_overlay.visible = underwater_now
+	if _underwater_bubbles != null:
+		_underwater_bubbles.emitting = underwater_now
 	var near_cliff: bool = world_ref != null and world_ref.is_near_cliff(global_position)
 	var move_input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var local_dir := Vector3(move_input.x, 0.0, move_input.y)
