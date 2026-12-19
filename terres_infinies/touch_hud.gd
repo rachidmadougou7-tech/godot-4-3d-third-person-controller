@@ -98,6 +98,7 @@ func _build_hud() -> void:
 	_joystick.anchor_right = 0.0
 	_joystick.anchor_bottom = 1.0
 	_joystick.position = Vector2(24.0, -188.0)
+	_joystick.size = Vector2(164.0, 164.0)
 	_joystick.vector_changed.connect(_on_joystick_changed)
 	root.add_child(_joystick)
 
@@ -123,6 +124,7 @@ func _add_action_button(parent: Control, label_text: String, offset: Vector2, ac
 	var button := Button.new()
 	button.text = label_text
 	button.custom_minimum_size = button_size
+	button.size = button_size
 	button.anchor_left = 1.0
 	button.anchor_right = 1.0
 	button.anchor_top = 1.0
