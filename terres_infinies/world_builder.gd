@@ -87,7 +87,7 @@ func _build_lake() -> void:
 	mesh.subdivide_depth = 72
 	water.mesh = mesh
 	water.material_override = water_mat
-	water.position = Vector3(LAKE_CENTER.x, 0.72, LAKE_CENTER.y)
+	water.position = Vector3(LAKE_CENTER.x, 0.02, LAKE_CENTER.y)
 	add_child(water)
 	# A low-poly underwater floor and shoreline stones.
 	_add_box("Lake bed", Vector3(LAKE_CENTER.x, -3.55, LAKE_CENTER.y), Vector3(16, 0.5, 18), _mat(Color(0.17, 0.27, 0.24)))
