@@ -53,6 +53,29 @@ runs a seeded smoke test against a synthetic terrain grid. The planner is ready
 for the future streamed terrain generator; it does not yet populate every
 biome in the playable world.
 
+
+## Latest verified improvements
+
+The water slice now also includes:
+
+- Directional Gerstner wave fields tuned separately for the lake, stream and ocean.
+- A moving waterfall sheet with a lightweight CPU-particle spray and a foaming plunge-pool surface.
+- An animated fish-tail motion layered over the fish's swimming path.
+- A lightweight animated caustics tint while the player is underwater.
+- Small CPU-particle bubbles that emit only while the player is below the sampled water surface.
+- A mobile HUD class-name fix for Godot 4.7.2: the custom joystick no longer collides with the engine's native `VirtualJoystick` class.
+
+The headless water lab now checks the fish-tail animation, caustics shader loading, underwater bubble emitter, waterfall spray/foam nodes, and the biome water-profile ordering. It compares wetland, tropical, savanna, arid, desert, mountain, volcanic and coastal profiles, including a seeded comparison that asserts the desert plan keeps more dry land than the wetland plan.
+
+Latest combined validation: commit `11fb678494ccb6586257e48ca78d48aa3f09b408`, Godot 4.7.2 import, main-scene headless launch and Boujie water lab all passed on GitHub Actions.
+
+## Remaining water work
+
+- The planner is still a tested planning component; it does not yet generate the full streamed biome map or place all river/lake/ocean networks in the playable world.
+- The current showcase has one main lake, one stream, one waterfall and one coast. It is not yet the intended multi-region hydrology system.
+- Underwater ambience, river/ocean/waterfall audio, splash transitions, shoreline foam distribution, underwater terrain detail and a proper swim/dive animation set remain outstanding.
+- The current particle and shader effects are functional prototypes; their appearance and frame-time cost still need browser rendering checks on Safari/iPhone XR.
+
 ## Known limits and gates
 
 - Upstream README reports testing on Godot 4.1.1; this project uses Godot 4.7.2.
