@@ -61,6 +61,8 @@ treat a repository discovery as an integration.
   swim-to-dive transitions; the lab checks that both player audio resources load.
 - The complete water-audio resource set passed on commit
   `9fe9fd07d8d78eef60572d183e1e4fcce328b4a8`.
+- Animated waterfall plunge-pool foam passed the water lab on commit
+  `4d4f3354edc965c42505d302e515def18c017a8a`.
 
 ### Latest validation checkpoint
 
