@@ -223,19 +223,12 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 
-	var generated_ocean_tiles := 0
-	for water_node in coastal_water.get_children():
-		if String(water_node.name).begins_with("GeneratedCoastalOcean_"):
-			generated_ocean_tiles += 1
-			var ocean_mesh := water_node as MeshInstance3D
-			if ocean_mesh == null or ocean_mesh.mesh == null or ocean_mesh.mesh.get_surface_count() == 0:
-				push_error("SIMPLE_TERRAIN_LAB_FAILED: generated coastal ocean tile is empty.")
-				quit(1)
-				return
-	if generated_ocean_tiles != ocean_edge_cells.size():
-		push_error("SIMPLE_TERRAIN_LAB_FAILED: not every coastal ocean cell became a water tile.")
+	var ocean_surface := coastal_water.get_node_or_null("GeneratedCoastalOceanSurface") as MeshInstance3D
+	if ocean_surface == null or ocean_surface.mesh == null or ocean_surface.mesh.get_faces().size() != ocean_edge_cells.size() * 6:
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal edge cells were not merged into a complete ocean surface.")
 		quit(1)
 		return
+	var generated_ocean_tiles := ocean_edge_cells.size()
 
 	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls, " coastal_ocean_tiles=", generated_ocean_tiles)
 	scene_root.queue_free()
