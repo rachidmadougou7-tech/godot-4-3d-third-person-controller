@@ -139,6 +139,9 @@ static func build_plan(
 
 	var wet_cells := river_cells.size() + lake_cells.size() + ocean_edge_cells.size()
 	var dry_ratio := clampf(1.0 - float(wet_cells) / float(cell_count), 0.0, 1.0)
+	var max_flow_accumulation := 0
+	for flow_value in flow:
+		max_flow_accumulation = maxi(max_flow_accumulation, flow_value)
 	return {
 		"valid": true,
 		"biome": String(biome),
@@ -147,5 +150,5 @@ static func build_plan(
 		"waterfall_edges": waterfall_edges,
 		"ocean_edge_cells": ocean_edge_cells,
 		"dry_land_ratio": dry_ratio,
-		"max_flow_accumulation": flow.max()
+		"max_flow_accumulation": max_flow_accumulation
 	}
