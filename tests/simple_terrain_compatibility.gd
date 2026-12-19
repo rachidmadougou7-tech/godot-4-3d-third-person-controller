@@ -210,12 +210,12 @@ func _run_terrain_test() -> void:
 		ocean_test_elevations[edge_index * 7 + 6] = 0.0
 	ocean_test_elevations[1 * 7 + 3] = 0.0
 	ocean_test_elevations[2 * 7 + 3] = 0.0
-	ocean_test_elevations[3 * 7 + 5] = 0.0
+	ocean_test_elevations[4 * 7 + 3] = 0.0
 	var ocean_flood_plan := WaterDistributionPlanner.build_plan(
 		ocean_test_elevations, 7, 7, 1.0, &"coastal", 47204, 1.0
 	)
 	var connected_ocean_cells: Array = ocean_flood_plan.get("ocean_cells", [])
-	if not bool(ocean_flood_plan.get("valid", false)) or not connected_ocean_cells.has(Vector2i(3, 2)) or connected_ocean_cells.has(Vector2i(5, 3)):
+	if not bool(ocean_flood_plan.get("valid", false)) or not connected_ocean_cells.has(Vector2i(3, 2)) or connected_ocean_cells.has(Vector2i(3, 4)):
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal flood-fill included a sealed basin or missed a connected bay.")
 		quit(1)
 		return
