@@ -129,17 +129,29 @@ func _run_world_water_test() -> void:
 		await process_frame
 		quit(1)
 		return
+	var generated_waterfall_foam := 0
+	var generated_waterfall_spray := 0
 	for waterfall_node in mountain_water.get_children():
-		if not String(waterfall_node.name).begins_with("GeneratedWaterfall_"):
-			continue
-		var waterfall_mesh := waterfall_node as MeshInstance3D
-		var waterfall_material := waterfall_mesh.material_override as ShaderMaterial if waterfall_mesh != null else null
-		if waterfall_material == null or waterfall_material.shader == null or not waterfall_material.shader.resource_path.ends_with("generated_waterfall.gdshader"):
-			push_error("WORLD_WATER_LAB_FAILED: generated highland waterfalls must use their dedicated flowing-water shader.")
-			scene_root.queue_free()
-			await process_frame
-			quit(1)
-			return
+		var node_name := String(waterfall_node.name)
+		if node_name.begins_with("GeneratedWaterfallFoam_"):
+			generated_waterfall_foam += 1
+		elif node_name.begins_with("GeneratedWaterfallSpray_"):
+			generated_waterfall_spray += 1
+		elif node_name.begins_with("GeneratedWaterfall_"):
+			var waterfall_mesh := waterfall_node as MeshInstance3D
+			var waterfall_material := waterfall_mesh.material_override as ShaderMaterial if waterfall_mesh != null else null
+			if waterfall_material == null or waterfall_material.shader == null or not waterfall_material.shader.resource_path.ends_with("generated_waterfall.gdshader"):
+				push_error("WORLD_WATER_LAB_FAILED: generated highland waterfalls must use their dedicated flowing-water shader.")
+				scene_root.queue_free()
+				await process_frame
+				quit(1)
+				return
+	if generated_waterfall_foam != mountain_waterfalls.size() or generated_waterfall_spray != mountain_waterfalls.size():
+		push_error("WORLD_WATER_LAB_FAILED: every generated waterfall must include plunge-pool foam and spray.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
 
 	var extra_region_names := ["NorthernHighlandsTerrain", "EasternWetlandsTerrain", "SouthernCoastTerrain"]
 	for region_name in extra_region_names:
