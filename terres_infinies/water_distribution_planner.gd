@@ -68,6 +68,8 @@ static func build_plan(
 	var river_paths: Array = []
 	var waterfall_edges: Array = []
 	for source in sources:
+		if river_paths.size() >= int(profile["max_river_paths"]):
+			break
 		if visited.has(source) or rng.randf() > float(profile["river_roll"]):
 			continue
 		var path: Array[Vector2i] = []
