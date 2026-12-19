@@ -72,6 +72,7 @@ func _run_world_water_test() -> void:
 	var wetland_wet_cells := int(wetland_plan.get("wet_cell_count", 0))
 	var dryland_wet_cells := int(dryland_plan.get("wet_cell_count", 0))
 	var southern_ocean_cells: Array = southern_coast_plan.get("ocean_cells", [])
+	print("WORLD_WATER_STATS mountain_waterfalls=", mountain_waterfalls.size(), " wetland_wet_cells=", wetland_wet_cells, " desert_wet_cells=", dryland_wet_cells, " southern_ocean_cells=", southern_ocean_cells.size())
 	if mountain_waterfalls.is_empty() or wetland_wet_cells <= dryland_wet_cells or southern_ocean_cells.is_empty():
 		push_error("WORLD_WATER_LAB_FAILED: mountain waterfalls, wetland water and second coastal ocean are not balanced.")
 		scene_root.queue_free()
