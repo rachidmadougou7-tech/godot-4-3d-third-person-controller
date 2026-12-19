@@ -46,10 +46,10 @@ func _build_ground() -> void:
 	var rock := _mat(Color(0.31, 0.34, 0.31), 1.0)
 	_add_box("Deep bed", Vector3(0, -4.0, 0), Vector3(120, 1, 120), soil)
 	# Four walkable land shelves leave a real low basin for the lake.
-	_add_box("North bank", Vector3(0, -0.25, -24), Vector3(100, 0.5, 68), soil)
-	_add_box("South bank", Vector3(0, -0.25, 24), Vector3(100, 0.5, 68), soil)
-	_add_box("West bank", Vector3(-31, -0.25, 0), Vector3(38, 0.5, 20), soil)
-	_add_box("East bank", Vector3(43, -0.25, 0), Vector3(14, 0.5, 20), soil)
+	_add_box("North bank", Vector3(0, -0.25, -34), Vector3(100, 0.5, 48), soil)
+	_add_box("South bank", Vector3(0, -0.25, 34), Vector3(100, 0.5, 48), soil)
+	_add_box("West bank", Vector3(-20, -0.25, 0), Vector3(60, 0.5, 20), soil)
+	_add_box("East bank", Vector3(39, -0.25, 0), Vector3(22, 0.5, 20), soil)
 	for n in range(7):
 		var p := Vector3(-38.0 + n * 12.0, 1.1 + (n % 3) * 0.45, -29.0 - (n % 2) * 5.0)
 		_add_rock("Ridge stone", p, Vector3(5.0, 2.5 + (n % 3), 4.0), rock)
