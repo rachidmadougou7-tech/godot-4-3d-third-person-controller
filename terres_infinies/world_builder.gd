@@ -288,16 +288,17 @@ func _ensure_highland_waterfall(plan: Dictionary) -> void:
 	var width := int(plan.get("grid_width", 0))
 	var depth := int(plan.get("grid_depth", 0))
 	var elevations: PackedFloat32Array = plan.get("elevations", PackedFloat32Array())
-	if width < 17 or depth < 25 or elevations.size() != width * depth:
+	if width < 33 or depth < 33 or elevations.size() != width * depth:
 		return
-	# The highland heightmap contains a deliberate escarpment at row 16.
-	# Route a small spring-fed stream across it so the waterfall is a real,
-	# deterministic feature rather than relying on a random source roll.
+	# Follow the central highland escarpment at the native heightmap resolution.
+	# The spring stream crosses the ridge-to-valley break and remains deterministic.
+	var ridge_x := width / 2
+	var ridge_z := depth / 2
 	var stream_path: Array[Vector2i] = []
-	for z in range(8, 25):
-		stream_path.append(Vector2i(16, z))
-	var from_cell := Vector2i(16, 15)
-	var to_cell := Vector2i(16, 16)
+	for z in range(maxi(0, ridge_z - 8), mini(depth, ridge_z + 9)):
+		stream_path.append(Vector2i(ridge_x, z))
+	var from_cell := Vector2i(ridge_x, ridge_z - 1)
+	var to_cell := Vector2i(ridge_x, ridge_z)
 	var from_index := from_cell.y * width + from_cell.x
 	var to_index := to_cell.y * width + to_cell.x
 	var drop := elevations[from_index] - elevations[to_index]
