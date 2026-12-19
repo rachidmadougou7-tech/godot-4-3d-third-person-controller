@@ -10,9 +10,9 @@ func _run_player_water_test() -> void:
 	get_root().add_child(player)
 	await process_frame
 
-	player._water_surface_height = 0.02
-	player._water_depth_limit = -3.0
-	player._water_current = Vector3(1.0, 0.0, 0.5)
+	player.set("_water_surface_height", 0.02)
+	player.set("_water_depth_limit", -3.0)
+	player.set("_water_current", Vector3(1.0, 0.0, 0.5))
 	player.global_position = Vector3.ZERO
 	player.velocity = Vector3.ZERO
 	player.call("_swim_move", Vector3.ZERO, 0.1, false)
@@ -33,10 +33,10 @@ func _run_player_water_test() -> void:
 		quit(1)
 		return
 
-	player.global_position.y = player._water_depth_limit + 0.02
+	player.global_position.y = float(player.get("_water_depth_limit")) + 0.02
 	player.velocity = Vector3(0.0, -2.0, 0.0)
 	player.call("_swim_move", Vector3.ZERO, 0.1, true)
-	if absf(player.global_position.y - (player._water_depth_limit + 0.04)) > 0.001 or absf(player.velocity.y) > 0.001:
+	if absf(player.global_position.y - (float(player.get("_water_depth_limit")) + 0.04)) > 0.001 or absf(player.velocity.y) > 0.001:
 		push_error("PLAYER_WATER_LAB_FAILED: diving must stop cleanly at the sampled seabed limit.")
 		player.queue_free()
 		await process_frame
