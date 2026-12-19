@@ -41,6 +41,13 @@ func _run_world_water_test() -> void:
 	for region_name in ["CoastalReachTerrain", "WesternDrylandsTerrain", "NorthernHighlandsTerrain", "EasternWetlandsTerrain", "SouthernCoastTerrain"]:
 		var terrain_node := world.get_node_or_null(region_name) as Node3D
 		var terrain_heightmap := terrain_node.get("heightmap_texture") as Texture2D if terrain_node != null else null
+		var terrain_normal := terrain_node.get("texture_0_normal") as Texture2D if terrain_node != null else null
+		if terrain_normal == null or terrain_normal.get_width() != 512 or terrain_normal.get_height() != 512:
+			push_error("WORLD_WATER_LAB_FAILED: biome terrain normal map is missing or below 512x512: " + region_name)
+			scene_root.queue_free()
+			await process_frame
+			quit(1)
+			return
 		var terrain_image := terrain_heightmap.get_image() if terrain_heightmap != null else null
 		if terrain_image == null or terrain_image.get_width() != 129 or terrain_image.get_height() != 129:
 			push_error("WORLD_WATER_LAB_FAILED: biome terrain must use a 129x129 high-resolution heightfield: " + region_name)
