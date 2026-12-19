@@ -114,7 +114,7 @@ func _build_generated_biome_regions() -> void:
 	var network := get_node_or_null("WaterNetwork")
 	_build_biome_region(terrain_script, network, "CoastalReach", Vector3(82.0, -3.0, 6.0), &"coastal", 55201, true)
 	_build_biome_region(terrain_script, network, "WesternDrylands", Vector3(-82.0, -3.0, -16.0), &"desert", 55202, false)
-	_build_biome_region(terrain_script, network, "NorthernHighlands", Vector3(0.0, -3.0, -90.0), &"mountain", 55203, false)
+	_build_biome_region(terrain_script, network, "NorthernHighlands", Vector3(0.0, -3.0, -90.0), &"mountain", 47202, false)
 	_build_biome_region(terrain_script, network, "EasternWetlands", Vector3(146.0, -3.0, 6.0), &"wetland", 55204, false)
 	_build_biome_region(terrain_script, network, "SouthernCoast", Vector3(146.0, -3.0, 70.0), &"coastal", 55205, true)
 
@@ -130,8 +130,8 @@ func _build_biome_region(
 ) -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
-	noise.frequency = 0.085 if coastal else 0.12
-	noise.fractal_octaves = 4
+	noise.frequency = 0.085 if coastal else (0.18 if biome == &"wetland" else 0.12)
+	noise.fractal_octaves = 5 if biome == &"wetland" else 4
 	var height_image := Image.create(33, 33, false, Image.FORMAT_RF)
 	for z in range(33):
 		for x in range(33):
@@ -146,9 +146,11 @@ func _build_biome_region(
 				"wetland":
 					interior_height = 0.23 + noise_value * 0.055
 				"mountain":
-					interior_height = 0.62 + noise_value * 0.07
+					var u := float(x) / 32.0
+					var v := float(z) / 32.0
+					interior_height = 0.90 - v * 0.25 + absf(u - 0.5) * 0.06 + noise_value * 0.015
 					if z >= 16:
-						interior_height -= 0.30
+						interior_height -= 0.28
 			var normalized_height := lerpf(boundary_height, interior_height, edge_blend)
 			if coastal:
 				var shore_blend := clampf((float(z) - 25.0) / 3.0, 0.0, 1.0)
