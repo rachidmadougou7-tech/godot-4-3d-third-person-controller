@@ -79,13 +79,28 @@ func _build_lake() -> void:
 func _build_forest() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 82471
+	# Reuse the fork's existing wind-ready pine tree and grass scenes where available.
+	var inherited_tree: PackedScene = load("res://level/trees/tree.tscn")
+	var inherited_grass: PackedScene = load("res://level/grass/grass_chunk.tscn")
 	for i in range(78):
 		var x := rng.randf_range(-44.0, 9.0)
 		var z := rng.randf_range(-43.0, 43.0)
 		if absf(x) < 5.0 and absf(z) < 5.0:
 			continue
 		var scale := rng.randf_range(0.72, 1.42)
-		_add_tree(Vector3(x, 0.0, z), scale, rng)
+		if inherited_tree != null and i % 3 == 0:
+			var tree_instance := inherited_tree.instantiate()
+			tree_instance.position = Vector3(x, 0.0, z)
+			tree_instance.scale = Vector3.ONE * scale
+			add_child(tree_instance)
+		else:
+			_add_tree(Vector3(x, 0.0, z), scale, rng)
+	if inherited_grass != null:
+		for i in range(26):
+			var grass_instance := inherited_grass.instantiate()
+			grass_instance.position = Vector3(rng.randf_range(-42.0, 9.0), 0.02, rng.randf_range(-42.0, 42.0))
+			grass_instance.scale = Vector3.ONE * rng.randf_range(0.65, 1.15)
+			add_child(grass_instance)
 	for i in range(42):
 		var x := rng.randf_range(-42.0, 9.0)
 		var z := rng.randf_range(-42.0, 42.0)
