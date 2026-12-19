@@ -80,6 +80,9 @@ treat a repository discovery as an integration.
   identical first/last PCM samples to guard against loop clicks.
 - Generated non-looping splash and dive sounds are wired to water-entry and
   swim-to-dive transitions; the lab checks that both player audio resources load.
+- A dedicated player-physics regression verifies surface buoyancy, directional water-current influence, downward diving, seabed depth clamping and ascent control. This validates controller calculations headlessly, not the final in-browser feel.
+- Water sampling follows the generated water-cell grid, including final coastal boundary cells; the world test verifies the outermost ocean cell samples as water and positions beyond the grid remain dry.
+- Full validation on commit `46d6296a8007902f20160d39704e379ad9bca4eb` passed all CI stages, including the new player and coastal-edge regressions.
 - The complete water-audio resource set passed on commit
   `9fe9fd07d8d78eef60572d183e1e4fcce328b4a8`.
 - Animated waterfall plunge-pool foam passed the water lab on commit
