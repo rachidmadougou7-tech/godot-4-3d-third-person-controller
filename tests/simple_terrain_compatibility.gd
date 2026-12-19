@@ -215,6 +215,7 @@ func _run_terrain_test() -> void:
 		ocean_test_elevations, 7, 7, 1.0, &"coastal", 47204, 1.0
 	)
 	var connected_ocean_cells: Array = ocean_flood_plan.get("ocean_cells", [])
+	print("OCEAN_FLOOD_DEBUG valid=", ocean_flood_plan.get("valid", false), " edge=", (ocean_flood_plan.get("ocean_edge_cells", []) as Array).size(), " connected=", connected_ocean_cells.size(), " bay=", connected_ocean_cells.has(Vector2i(3, 2)), " sealed=", connected_ocean_cells.has(Vector2i(3, 4)))
 	if not bool(ocean_flood_plan.get("valid", false)) or not connected_ocean_cells.has(Vector2i(3, 2)) or connected_ocean_cells.has(Vector2i(3, 4)):
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal flood-fill included a sealed basin or missed a connected bay.")
 		quit(1)
