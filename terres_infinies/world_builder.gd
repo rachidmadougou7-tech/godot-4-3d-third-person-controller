@@ -1,0 +1,193 @@
+extends Node3D
+
+const LAKE_CENTER := Vector2(19.0, 0.0)
+const LAKE_HALF_SIZE := Vector2(8.0, 9.0)
+var wind_strength := 0.7
+var time_of_day := 0.32
+
+func _ready() -> void:
+	_build_sky()
+	_build_ground()
+	_build_lake()
+	_build_forest()
+	_build_landmarks()
+	_build_lighting()
+
+func _build_sky() -> void:
+	var env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.12, 0.30, 0.42)
+	sky_mat.sky_horizon_color = Color(0.78, 0.69, 0.48)
+	sky_mat.ground_bottom_color = Color(0.10, 0.15, 0.12)
+	sky_mat.ground_horizon_color = Color(0.34, 0.37, 0.25)
+	sky.sky_material = sky_mat
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.7
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.57, 0.68, 0.65)
+	environment.fog_density = 0.0018
+	env.environment = environment
+	add_child(env)
+
+func _build_lighting() -> void:
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+	sun.light_energy = 1.15
+	sun.shadow_enabled = true
+	add_child(sun)
+
+func _build_ground() -> void:
+	var soil := _mat(Color(0.22, 0.28, 0.18), 1.0)
+	var rock := _mat(Color(0.31, 0.34, 0.31), 1.0)
+	_add_box("Deep bed", Vector3(0, -4.0, 0), Vector3(120, 1, 120), soil)
+	# Four walkable land shelves leave a real low basin for the lake.
+	_add_box("North bank", Vector3(0, -0.25, -24), Vector3(100, 0.5, 68), soil)
+	_add_box("South bank", Vector3(0, -0.25, 24), Vector3(100, 0.5, 68), soil)
+	_add_box("West bank", Vector3(-31, -0.25, 0), Vector3(38, 0.5, 20), soil)
+	_add_box("East bank", Vector3(43, -0.25, 0), Vector3(14, 0.5, 20), soil)
+	for n in range(7):
+		var p := Vector3(-38.0 + n * 12.0, 1.1 + (n % 3) * 0.45, -29.0 - (n % 2) * 5.0)
+		_add_rock("Ridge stone", p, Vector3(5.0, 2.5 + (n % 3), 4.0), rock)
+
+func _build_lake() -> void:
+	var water_mat := StandardMaterial3D.new()
+	water_mat.albedo_color = Color(0.10, 0.42, 0.49, 0.78)
+	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water_mat.roughness = 0.19
+	water_mat.metallic = 0.08
+	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var water := MeshInstance3D.new()
+	water.name = "Clear lake surface"
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(16.0, 18.0)
+	water.mesh = mesh
+	water.material_override = water_mat
+	water.position = Vector3(LAKE_CENTER.x, 0.72, LAKE_CENTER.y)
+	add_child(water)
+	# A low-poly underwater floor and shoreline stones.
+	_add_box("Lake bed", Vector3(LAKE_CENTER.x, -3.55, LAKE_CENTER.y), Vector3(16, 0.5, 18), _mat(Color(0.17, 0.27, 0.24)))
+	for n in range(22):
+		var angle := TAU * float(n) / 22.0
+		var pos := Vector3(LAKE_CENTER.x + cos(angle) * 9.0, -0.05, sin(angle) * 10.0)
+		_add_rock("Shore rock", pos, Vector3(1.2, 0.7, 1.0), _mat(Color(0.34, 0.38, 0.33)))
+
+func _build_forest() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 82471
+	for i in range(78):
+		var x := rng.randf_range(-44.0, 9.0)
+		var z := rng.randf_range(-43.0, 43.0)
+		if absf(x) < 5.0 and absf(z) < 5.0:
+			continue
+		var scale := rng.randf_range(0.72, 1.42)
+		_add_tree(Vector3(x, 0.0, z), scale, rng)
+	for i in range(42):
+		var x := rng.randf_range(-42.0, 9.0)
+		var z := rng.randf_range(-42.0, 42.0)
+		_add_bush(Vector3(x, 0.0, z), rng.randf_range(0.65, 1.35))
+	for i in range(35):
+		var x := rng.randf_range(-38.0, 42.0)
+		var z := rng.randf_range(-43.0, 43.0)
+		if absf(x - LAKE_CENTER.x) < 10.0 and absf(z) < 11.0:
+			continue
+		_add_rock("Forest boulder", Vector3(x, 0.0, z), Vector3(rng.randf_range(0.5, 1.6), rng.randf_range(0.4, 1.2), rng.randf_range(0.5, 1.5)), _mat(Color(0.30, 0.34, 0.31)))
+
+func _build_landmarks() -> void:
+	var stone := _mat(Color(0.48, 0.45, 0.35))
+	# Ancient gateway and broken columns on the eastern ridge.
+	_add_box("Temple pillar L", Vector3(31, 2.0, -17), Vector3(1.1, 4.0, 1.1), stone)
+	_add_box("Temple pillar R", Vector3(38, 2.0, -17), Vector3(1.1, 4.0, 1.1), stone)
+	_add_box("Temple lintel", Vector3(34.5, 4.1, -17), Vector3(8.0, 0.8, 1.4), stone)
+	_add_box("Broken column", Vector3(41, 1.2, -12), Vector3(0.9, 2.4, 0.9), stone)
+	# A climbable rock face is a traversal test wall.
+	_add_box("Cliff face", Vector3(-15.0, 3.0, -8.0), Vector3(1.2, 6.0, 10.0), _mat(Color(0.30, 0.35, 0.32)))
+	_add_box("Cliff ledge", Vector3(-12.8, 5.8, -8.0), Vector3(3.2, 0.7, 10.0), stone)
+
+func _add_tree(pos: Vector3, s: float, rng: RandomNumberGenerator) -> void:
+	var tree := Node3D.new()
+	tree.position = pos
+	tree.scale = Vector3.ONE * s
+	add_child(tree)
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.18
+	trunk_mesh.bottom_radius = 0.34
+	trunk_mesh.height = 3.2
+	trunk.mesh = trunk_mesh
+	trunk.position.y = 1.6
+	trunk.material_override = _mat(Color(0.22, 0.15, 0.10))
+	tree.add_child(trunk)
+	for j in range(3):
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = 1.55 - j * 0.16
+		crown_mesh.height = 2.2
+		crown.mesh = crown_mesh
+		crown.position = Vector3(rng.randf_range(-0.35, 0.35), 3.0 + j * 0.72, rng.randf_range(-0.3, 0.3))
+		crown.material_override = _mat(Color(0.12 + rng.randf_range(0.0, 0.08), 0.28 + rng.randf_range(0.0, 0.16), 0.16))
+		tree.add_child(crown)
+
+func _add_bush(pos: Vector3, s: float) -> void:
+	var bush := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.85
+	mesh.height = 1.1
+	bush.mesh = mesh
+	bush.position = pos + Vector3(0, 0.48 * s, 0)
+	bush.scale = Vector3(s * 1.25, s, s)
+	bush.material_override = _mat(Color(0.16, 0.31, 0.15))
+	add_child(bush)
+
+func _add_rock(label: String, pos: Vector3, size: Vector3, material: Material) -> void:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.position = pos + Vector3(0, size.y * 0.35, 0)
+	add_child(body)
+	var mesh_node := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh_node.mesh = mesh
+	mesh_node.scale = size
+	mesh_node.material_override = material
+	body.add_child(mesh_node)
+	var shape_node := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = maxf(size.x, maxf(size.y, size.z)) * 0.72
+	shape_node.shape = shape
+	shape_node.scale = Vector3(size.x, size.y, size.z) / maxf(size.x, maxf(size.y, size.z))
+	body.add_child(shape_node)
+
+func _add_box(label: String, pos: Vector3, size: Vector3, material: Material) -> void:
+	var body := StaticBody3D.new()
+	body.name = label
+	body.position = pos
+	add_child(body)
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.material_override = material
+	body.add_child(visual)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+
+func _mat(color: Color, rough: float = 0.9) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = rough
+	return material
+
+func is_in_lake(pos: Vector3) -> bool:
+	return absf(pos.x - LAKE_CENTER.x) <= LAKE_HALF_SIZE.x and absf(pos.z - LAKE_CENTER.y) <= LAKE_HALF_SIZE.y
+
+func is_near_cliff(pos: Vector3) -> bool:
+	return absf(pos.x + 15.0) < 2.7 and absf(pos.z + 8.0) < 6.0 and pos.y < 7.0
