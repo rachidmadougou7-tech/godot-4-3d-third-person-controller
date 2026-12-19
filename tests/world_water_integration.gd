@@ -259,7 +259,7 @@ func _run_world_water_test() -> void:
 			var node_name := String(water_node.name)
 			# Waterfalls and plunge-pool effects intentionally use dedicated
 			# lightweight shaders/materials; Boujie is for river/lake/ocean sheets.
-			if node_name.begins_with("GeneratedWaterfall_") or node_name.begins_with("GeneratedWaterfallFoam_") or node_name.begins_with("GeneratedWaterfallSpray_"):
+			if node_name.begins_with("GeneratedWaterfall_") or node_name.begins_with("GeneratedWaterfallFoam_") or node_name.begins_with("GeneratedWaterfallSpray_") or node_name.begins_with("GeneratedWaterfallAmbience_"):
 				continue
 			var water_mesh := water_node as MeshInstance3D
 			var water_material := water_mesh.material_override as ShaderMaterial if water_mesh != null else null
