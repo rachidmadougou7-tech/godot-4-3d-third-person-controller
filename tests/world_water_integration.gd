@@ -1,0 +1,126 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_run_world_water_test")
+
+func _run_world_water_test() -> void:
+	var scene_root := Node3D.new()
+	scene_root.name = "WorldWaterIntegrationLab"
+	get_root().add_child(scene_root)
+
+	var world_script: Script = preload("res://terres_infinies/world_builder.gd")
+	var world := world_script.new() as Node3D
+	scene_root.add_child(world)
+	await process_frame
+	await create_timer(0.6).timeout
+	await process_frame
+
+	var coastal_terrain := world.get_node_or_null("CoastalReachTerrain") as Node3D
+	var dryland_terrain := world.get_node_or_null("WesternDrylandsTerrain") as Node3D
+	var coastal_water := world.get_node_or_null("CoastalReachWater") as Node3D
+	var dryland_water := world.get_node_or_null("WesternDrylandsWater") as Node3D
+	var network := world.get_node_or_null("WaterNetwork")
+	if coastal_terrain == null or dryland_terrain == null or coastal_water == null or dryland_water == null or network == null:
+		push_error("WORLD_WATER_LAB_FAILED: both generated biome regions and their water nodes must exist.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
+	var coastal_chunks := coastal_terrain.get_node_or_null("ST_ChunksContainer") as Node3D
+	var dryland_chunks := dryland_terrain.get_node_or_null("ST_ChunksContainer") as Node3D
+	if coastal_chunks == null or dryland_chunks == null or coastal_chunks.get_child_count() != 4 or dryland_chunks.get_child_count() != 4:
+		push_error("WORLD_WATER_LAB_FAILED: coastal and dryland terrain LOD chunks are incomplete.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
+	var plans: Array = network.get("generated_region_plans")
+	if plans.size() != 2:
+		push_error("WORLD_WATER_LAB_FAILED: WaterNetwork did not register both generated biome plans.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	var coastal_plan: Dictionary = {}
+	var dryland_plan: Dictionary = {}
+	for plan_value in plans:
+		var plan: Dictionary = plan_value
+		if String(plan.get("region_id", "")) == "CoastalReach":
+			coastal_plan = plan
+		elif String(plan.get("region_id", "")) == "WesternDrylands":
+			dryland_plan = plan
+	if coastal_plan.is_empty() or dryland_plan.is_empty():
+		push_error("WORLD_WATER_LAB_FAILED: generated region identifiers are missing.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
+	var river_paths: Array = coastal_plan.get("river_paths", [])
+	var ocean_cells: Array = coastal_plan.get("ocean_cells", [])
+	if river_paths.is_empty() or ocean_cells.is_empty():
+		push_error("WORLD_WATER_LAB_FAILED: coastal biome must contain a river and an ocean connection.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	var path: Array = river_paths[0]
+	if path.size() < 2:
+		push_error("WORLD_WATER_LAB_FAILED: generated coastal river path is too short.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	var from_cell: Vector2i = path[0]
+	var to_cell: Vector2i = path[1]
+	var grid_width := int(coastal_plan.get("grid_width", 0))
+	var cell_size := float(coastal_plan.get("cell_size", 0.0))
+	var origin: Vector3 = coastal_plan.get("world_origin", Vector3.ZERO)
+	var elevations: PackedFloat32Array = coastal_plan.get("elevations", PackedFloat32Array())
+	var from_index := from_cell.y * grid_width + from_cell.x
+	var to_index := to_cell.y * grid_width + to_cell.x
+	var river_position := Vector3(
+		origin.x + (float(from_cell.x) + float(to_cell.x)) * 0.5 * cell_size,
+		(elevations[from_index] + elevations[to_index]) * 0.5 + 0.055,
+		origin.z + (float(from_cell.y) + float(to_cell.y)) * 0.5 * cell_size
+	)
+	var river_sample: Dictionary = world.call("get_water_sample", river_position)
+	if not bool(river_sample.get("in_water", false)) or String(river_sample.get("kind", "")) != "river":
+		push_error("WORLD_WATER_LAB_FAILED: player water sampling does not detect the generated coastal river.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
+	var ocean_cell: Vector2i = ocean_cells[0]
+	var sea_level := float(coastal_plan.get("sea_level", -0.39))
+	var ocean_position := Vector3(
+		origin.x + (float(ocean_cell.x) + 0.5) * cell_size,
+		sea_level + 0.04,
+		origin.z + (float(ocean_cell.y) + 0.5) * cell_size
+	)
+	var ocean_sample: Dictionary = world.call("get_water_sample", ocean_position)
+	if not bool(ocean_sample.get("in_water", false)) or String(ocean_sample.get("kind", "")) != "ocean":
+		push_error("WORLD_WATER_LAB_FAILED: player water sampling does not detect the connected coastal ocean.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
+	for region_water in [coastal_water, dryland_water]:
+		for water_node in region_water.get_children():
+			var water_mesh := water_node as MeshInstance3D
+			var water_material := water_mesh.material_override as ShaderMaterial if water_mesh != null else null
+			if water_mesh == null or water_mesh.mesh == null or water_mesh.mesh.get_surface_count() == 0 or water_material == null or water_material.shader == null:
+				push_error("WORLD_WATER_LAB_FAILED: generated biome water mesh is missing its Boujie shader.")
+				scene_root.queue_free()
+				await process_frame
+				quit(1)
+				return
+
+	print("WORLD_WATER_LAB_OK regions=", plans.size(), " coastal_rivers=", river_paths.size(), " coastal_ocean_cells=", ocean_cells.size(), " desert_dry_land=", dryland_plan.get("dry_land_ratio", -1.0))
+	scene_root.queue_free()
+	await process_frame
+	quit(0)
