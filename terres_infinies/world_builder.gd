@@ -219,6 +219,7 @@ func _build_biome_region(
 	terrain.set("use_collision", true)
 	terrain.set("heightmap_texture", heightmap)
 	terrain.set("texture_0_albedo", _create_biome_albedo_texture(biome, seed_value))
+	terrain.set("texture_0_normal", _create_biome_normal_texture(biome, seed_value))
 	terrain.set("texture_0_uv_scale", Vector2(12.0, 12.0))
 	terrain.position = region_center
 	add_child(terrain)
@@ -382,6 +383,34 @@ func _create_biome_albedo_texture(biome: StringName, seed_value: int) -> ImageTe
 			color.b = clampf(color.b + grain_amount, 0.0, 1.0)
 			image.set_pixel(x, y, Color(color.r, color.g, color.b, 1.0))
 	return ImageTexture.create_from_image(image)
+
+
+func _create_biome_normal_texture(biome: StringName, seed_value: int) -> ImageTexture:
+	# Procedural tangent-space normal detail derived from the same biome noise
+	# family as the albedo, giving soil and exposed rock subtle surface relief.
+	var broad_noise := FastNoiseLite.new()
+	broad_noise.seed = seed_value + 700
+	broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	broad_noise.frequency = 0.018
+	broad_noise.fractal_octaves = 4
+	broad_noise.fractal_gain = 0.52
+	var detail_noise := FastNoiseLite.new()
+	detail_noise.seed = seed_value + 1700
+	detail_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	detail_noise.frequency = 0.12
+	detail_noise.fractal_octaves = 3
+	var strength := 1.35 if biome == &"mountain" else (0.72 if biome == &"wetland" else 1.0)
+	var image := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	for y in range(512):
+		for x in range(512):
+			var left := broad_noise.get_noise_2d(float(x - 1), float(y)) * 0.72 + detail_noise.get_noise_2d(float(x - 1), float(y)) * 0.18
+			var right := broad_noise.get_noise_2d(float(x + 1), float(y)) * 0.72 + detail_noise.get_noise_2d(float(x + 1), float(y)) * 0.18
+			var up := broad_noise.get_noise_2d(float(x), float(y - 1)) * 0.72 + detail_noise.get_noise_2d(float(x), float(y - 1)) * 0.18
+			var down := broad_noise.get_noise_2d(float(x), float(y + 1)) * 0.72 + detail_noise.get_noise_2d(float(x), float(y + 1)) * 0.18
+			var normal := Vector3(-(right - left) * strength, 1.0, -(down - up) * strength).normalized()
+			image.set_pixel(x, y, Color(normal.x * 0.5 + 0.5, normal.y * 0.5 + 0.5, normal.z * 0.5 + 0.5, 1.0))
+	return ImageTexture.create_from_image(image)
+
 
 func _add_biome_scatter(heightmap: Texture2D, region_center: Vector3, biome: StringName, seed_value: int) -> void:
 	var image := heightmap.get_image()
