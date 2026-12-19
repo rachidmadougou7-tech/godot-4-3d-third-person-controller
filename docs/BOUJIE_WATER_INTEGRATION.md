@@ -87,10 +87,11 @@ terrain chunks, collision and heightmap-to-water-plan pipeline all work.
 This is a tested bridge, not yet the production world generator: SimpleTerrain
 is not an infinite region streamer, and generated regional water geometry is not
 yet connected to the main playable map or the player's generated-region water
-sampler. The builder now materializes river paths, lake candidates, waterfall
-edges and coastal ocean-edge cells as mesh nodes. Deterministic CI checks confirm
-that every generated mountain waterfall edge and coastal ocean-edge cell becomes
-a non-empty mesh.
+sampler. The builder materializes river paths, lake candidates and waterfall
+edges as mesh nodes. Coastal water is flood-filled inward from the region edge,
+then rendered as a set of ocean tiles; enclosed inland low basins are not
+misclassified as open ocean. Deterministic CI checks cover coastal tile meshes,
+waterfall meshes and connected-versus-enclosed ocean classification.
 
 ## Biome-aware distribution planner
 
