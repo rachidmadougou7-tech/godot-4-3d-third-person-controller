@@ -30,6 +30,8 @@ func _ready() -> void:
 	var lake_sample: Dictionary = water_network.sample_water(Vector3(19.0, 0.0, 0.0))
 	var river_sample: Dictionary = water_network.sample_water(Vector3(-6.0, 0.0, -6.7))
 	var river_current: Vector3 = river_sample.get("current", Vector3.ZERO)
+	var ocean_sample: Dictionary = water_network.sample_water(Vector3(0.0, -0.35, 50.0))
+	var ocean_region := water_network.get_node_or_null("BoujieInfiniteOcean") as Node3D
 	var waterfall := water_network.get_node_or_null("Cliff waterfall") as MeshInstance3D
 	if not bool(lake_sample.get("in_water", false)):
 		push_error("BOUJIE_WATER_LAB_FAILED: lake sample was not detected.")
@@ -43,6 +45,10 @@ func _ready() -> void:
 		push_error("BOUJIE_WATER_LAB_FAILED: waterfall mesh is missing.")
 		get_tree().quit(1)
 		return
+	if not bool(ocean_sample.get("in_water", false)) or ocean_region == null:
+		push_error("BOUJIE_WATER_LAB_FAILED: coastal ocean region was not detected.")
+		get_tree().quit(1)
+		return
 
-	print("BOUJIE_WATER_LAB_OK ocean_meshes=%d lake=ok river=ok current=ok waterfall=ok" % generated_meshes)
+	print("BOUJIE_WATER_LAB_OK ocean_meshes=%d lake=ok river=ok current=ok waterfall=ok coast=ok" % generated_meshes)
 	get_tree().quit(0)

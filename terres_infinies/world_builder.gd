@@ -48,7 +48,10 @@ func _build_ground() -> void:
 	_add_box("Deep bed", Vector3(0, -4.0, 0), Vector3(120, 1, 120), soil)
 	# Four walkable land shelves leave a real low basin for the lake.
 	_add_box("North bank", Vector3(0, -0.25, -34), Vector3(100, 0.5, 48), soil)
-	_add_box("South bank", Vector3(0, -0.25, 34), Vector3(100, 0.5, 48), soil)
+	_add_box("South bank", Vector3(0, -0.25, 18), Vector3(100, 0.5, 16), soil)
+	var coastal_sand := _mat(Color(0.62, 0.53, 0.36), 0.95)
+	_add_box("Upper beach", Vector3(0, -0.05, 29), Vector3(100, 0.3, 6), coastal_sand)
+	_add_box("Shallow shoreline", Vector3(0, -0.25, 35), Vector3(100, 0.2, 6), coastal_sand)
 	_add_box("West bank", Vector3(-20, -0.25, 0), Vector3(60, 0.5, 20), soil)
 	_add_box("East bank", Vector3(39, -0.25, 0), Vector3(22, 0.5, 20), soil)
 	for n in range(7):
@@ -108,7 +111,7 @@ func _build_forest() -> void:
 	var inherited_grass: PackedScene = load("res://level/grass/grass_chunk.tscn")
 	for i in range(45):
 		var x := rng.randf_range(-44.0, 9.0)
-		var z := rng.randf_range(-43.0, 43.0)
+		var z := rng.randf_range(-28.0, 27.0)
 		if absf(x) < 5.0 and absf(z) < 5.0:
 			continue
 		var scale := rng.randf_range(0.72, 1.42)
@@ -122,16 +125,16 @@ func _build_forest() -> void:
 	if inherited_grass != null:
 		for i in range(12):
 			var grass_instance := inherited_grass.instantiate() as Node3D
-			grass_instance.position = Vector3(rng.randf_range(-42.0, 9.0), 0.02, rng.randf_range(-42.0, 42.0))
+			grass_instance.position = Vector3(rng.randf_range(-42.0, 9.0), 0.02, rng.randf_range(-28.0, 27.0))
 			grass_instance.scale = Vector3.ONE * rng.randf_range(0.65, 1.15)
 			add_child(grass_instance)
 	for i in range(20):
 		var x := rng.randf_range(-42.0, 9.0)
-		var z := rng.randf_range(-42.0, 42.0)
+		var z := rng.randf_range(-28.0, 27.0)
 		_add_bush(Vector3(x, 0.0, z), rng.randf_range(0.65, 1.35))
 	for i in range(18):
 		var x := rng.randf_range(-38.0, 42.0)
-		var z := rng.randf_range(-43.0, 43.0)
+		var z := rng.randf_range(-28.0, 27.0)
 		if absf(x - LAKE_CENTER.x) < 10.0 and absf(z) < 11.0:
 			continue
 		_add_rock("Forest boulder", Vector3(x, 0.0, z), Vector3(rng.randf_range(0.5, 1.6), rng.randf_range(0.4, 1.2), rng.randf_range(0.5, 1.5)), _mat(Color(0.30, 0.34, 0.31)))

@@ -7,6 +7,9 @@ const LAKE_DEPTH_LIMIT := -2.55
 const RIVER_SURFACE := 0.42
 const RIVER_WIDTH := 2.4
 const RIVER_DEPTH_LIMIT := -0.12
+const OCEAN_SURFACE := -0.35
+const OCEAN_START_Z := 38.0
+const OCEAN_DEPTH_LIMIT := -3.0
 
 var river_points := PackedVector3Array([
 	Vector3(-13.8, RIVER_SURFACE, -8.0),
@@ -19,6 +22,7 @@ var river_points := PackedVector3Array([
 ])
 
 func _ready() -> void:
+	_build_ocean()
 	_build_river_surface()
 	_build_waterfall()
 
@@ -57,6 +61,16 @@ func sample_water(position: Vector3) -> Dictionary:
 			"underwater": position.y < RIVER_SURFACE - 0.15
 		}
 
+	if position.z >= OCEAN_START_Z and position.y <= OCEAN_SURFACE + 0.35:
+		return {
+			"in_water": true,
+			"kind": "ocean",
+			"surface_height": OCEAN_SURFACE,
+			"depth_limit": OCEAN_DEPTH_LIMIT,
+			"current": Vector3(0.28, 0.0, 0.12),
+			"underwater": position.y < OCEAN_SURFACE - 0.15
+		}
+
 	return {"in_water": false, "kind": "none", "current": Vector3.ZERO}
 
 func _distance_to_segment_2d(point: Vector2, start: Vector2, finish: Vector2) -> float:
@@ -66,6 +80,40 @@ func _distance_to_segment_2d(point: Vector2, start: Vector2, finish: Vector2) ->
 		return point.distance_to(start)
 	var amount := clampf((point - start).dot(segment) / length_squared, 0.0, 1.0)
 	return point.distance_to(start + segment * amount)
+
+
+func _build_ocean() -> void:
+	var ocean := Node3D.new()
+	ocean.name = "BoujieInfiniteOcean"
+	ocean.position.y = OCEAN_SURFACE
+	ocean.set_script(load("res://addons/boujie_water_shader/types/ocean.gd"))
+	var material := (load("res://addons/boujie_water_shader/prefabs/outset_ocean_material.tres") as ShaderMaterial).duplicate() as ShaderMaterial
+	material.set_shader_parameter("albedo", Color(0.03, 0.22, 0.32, 0.38))
+	material.set_shader_parameter("roughness", 0.18)
+	material.set_shader_parameter("refraction", 0.045)
+	material.set_shader_parameter("refraction_opacity", 0.42)
+	material.set_shader_parameter("shore_start_blend", 0.8)
+	material.set_shader_parameter("shore_end_blend", 3.6)
+	material.set_shader_parameter("WaveSteepnesses", PackedFloat32Array([0.3, 0.2, 0.12, 0.07, 0.04]))
+	material.set_shader_parameter("WaveAmplitudes", PackedFloat32Array([1.2, 0.9, 0.65, 0.45, 0.3]))
+	material.set_shader_parameter("WaveFrequencies", PackedFloat32Array([0.012, 0.025, 0.045, 0.08, 0.14]))
+	material.set_shader_parameter("WaveSpeeds", PackedFloat32Array([0.9, 0.75, 0.55, 0.4, 0.28]))
+	ocean.set("material", material)
+	ocean.set("levels_of_detail", 3)
+	ocean.set("unit_size", 4.0)
+	ocean.set("far_edge", 1200.0)
+	ocean.set("outermost_resolution", 10)
+
+	var follower := Node3D.new()
+	follower.name = "CameraFollower3D"
+	follower.set_script(load("res://addons/boujie_water_shader/types/camera_follower_3d.gd"))
+	follower.set("target_path", NodePath(".."))
+	follower.set("follow_axes", 5)
+	follower.set("snap", true)
+	follower.set("snap_unit", 32.0)
+	ocean.add_child(follower)
+	add_child(ocean)
+
 
 func _build_river_surface() -> void:
 	var samples: Array[Vector3] = []
