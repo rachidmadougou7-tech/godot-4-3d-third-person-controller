@@ -76,8 +76,9 @@ func _build_bed_mesh(
 	add_child(bed)
 
 	var body := StaticBody3D.new()
-	body.name = node_name + "Collision"
+	body.name = node_name + "_CollisionBody"
 	var collision := CollisionShape3D.new()
+	collision.name = "BedCollisionShape"
 	var shape := ConcavePolygonShape3D.new()
 	shape.set_faces(mesh.get_faces())
 	collision.shape = shape
