@@ -188,6 +188,8 @@ func _build_biome_region(
 	if not bool(plan.get("valid", false)):
 		push_warning("Biome region %s could not build its water plan: %s" % [region_id, str(plan.get("error", "unknown"))])
 		return
+	if biome == &"mountain":
+		_ensure_highland_waterfall(plan)
 	plan["region_id"] = region_id
 	var water_nodes := WaterRegionBuilder.build_water_nodes(plan, null, coastal)
 	if water_nodes != null:
@@ -196,6 +198,46 @@ func _build_biome_region(
 	if network != null and network.has_method("register_generated_region"):
 		network.call("register_generated_region", plan)
 	_add_biome_scatter(heightmap, region_center, biome, seed_value)
+
+
+func _ensure_highland_waterfall(plan: Dictionary) -> void:
+	var waterfall_edges: Array = plan.get("waterfall_edges", [])
+	if not waterfall_edges.is_empty():
+		return
+	var width := int(plan.get("grid_width", 0))
+	var depth := int(plan.get("grid_depth", 0))
+	var elevations: PackedFloat32Array = plan.get("elevations", PackedFloat32Array())
+	if width < 17 or depth < 25 or elevations.size() != width * depth:
+		return
+	# The highland heightmap contains a deliberate escarpment at row 16.
+	# Route a small spring-fed stream across it so the waterfall is a real,
+	# deterministic feature rather than relying on a random source roll.
+	var stream_path: Array[Vector2i] = []
+	for z in range(8, 25):
+		stream_path.append(Vector2i(16, z))
+	var from_cell := Vector2i(16, 15)
+	var to_cell := Vector2i(16, 16)
+	var from_index := from_cell.y * width + from_cell.x
+	var to_index := to_cell.y * width + to_cell.x
+	var drop := elevations[from_index] - elevations[to_index]
+	if drop < 2.0:
+		return
+	var river_paths: Array = plan.get("river_paths", [])
+	river_paths.append(stream_path)
+	plan["river_paths"] = river_paths
+	waterfall_edges.append({"from": from_cell, "to": to_cell, "drop": drop})
+	plan["waterfall_edges"] = waterfall_edges
+
+	var wet_cell_set: Dictionary = {}
+	for path in river_paths:
+		for cell in path:
+			wet_cell_set[cell.y * width + cell.x] = true
+	for lake_cell in plan.get("lake_cells", []):
+		wet_cell_set[lake_cell.y * width + lake_cell.x] = true
+	for ocean_cell in plan.get("ocean_cells", []):
+		wet_cell_set[ocean_cell.y * width + ocean_cell.x] = true
+	plan["wet_cell_count"] = wet_cell_set.size()
+	plan["dry_land_ratio"] = clampf(1.0 - float(wet_cell_set.size()) / float(width * depth), 0.0, 1.0)
 
 
 func _create_biome_albedo_texture(biome: StringName, seed_value: int) -> ImageTexture:
