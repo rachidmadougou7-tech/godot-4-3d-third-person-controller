@@ -71,9 +71,8 @@ func _ready() -> void:
 		return
 	for bed_name in ["LakebedTerrain", "OceanbedTerrain"]:
 		var bed := water_network.get_node_or_null(bed_name) as MeshInstance3D
-		var bed_body := bed.get_node_or_null(bed_name + "Collision") as StaticBody3D if bed != null else null
-		var bed_collision := bed_body.get_node_or_null("CollisionShape3D") as CollisionShape3D if bed_body != null else null
-		print("UNDERWATER_BED_CHECK ", bed_name, " node=", bed != null, " mesh=", bed.mesh != null if bed != null else false, " surfaces=", bed.mesh.get_surface_count() if bed != null and bed.mesh != null else -1, " faces=", bed.mesh.get_faces().size() if bed != null and bed.mesh != null else -1, " body=", bed_body != null, " collision=", bed_collision != null, " shape=", bed_collision.shape != null if bed_collision != null else false)
+		var bed_body := bed.get_node_or_null(bed_name + "_CollisionBody") as StaticBody3D if bed != null else null
+		var bed_collision := bed_body.get_node_or_null("BedCollisionShape") as CollisionShape3D if bed_body != null else null
 		if bed == null or bed.mesh == null or bed.mesh.get_faces().is_empty() or bed_collision == null or bed_collision.shape == null:
 			push_error("BOUJIE_WATER_LAB_FAILED: underwater terrain mesh or collision is missing: " + bed_name)
 			get_tree().quit(1)
