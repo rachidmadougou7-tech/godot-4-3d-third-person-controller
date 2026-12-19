@@ -180,6 +180,28 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null,
 			spray_mesh.material = spray_material
 			spray.mesh = spray_mesh
 			container.add_child(spray)
+
+			# Give each generated waterfall its own spatial sound source. The
+			# deterministic loop keeps region builds reproducible and lets the
+			# engine attenuate the rush naturally as the player moves away.
+			var waterfall_audio := AudioStreamPlayer3D.new()
+			waterfall_audio.name = "GeneratedWaterfallAmbience_%02d" % waterfall_index
+			waterfall_audio.stream = preload("res://terres_infinies/water_ambience.gd").make_loop(
+				13000 + waterfall_index,
+				0.32,
+				0.42,
+				0.20
+			)
+			waterfall_audio.position = Vector3(
+				landing_x,
+				(elevations[from_index] + elevations[to_index]) * 0.5 - origin.y,
+				landing_z
+			)
+			waterfall_audio.volume_db = -22.0
+			waterfall_audio.max_distance = maxf(32.0, cell_size * 10.0)
+			waterfall_audio.unit_size = maxf(6.0, cell_size * 2.0)
+			container.add_child(waterfall_audio)
+			waterfall_audio.play()
 		waterfall_index += 1
 
 	# Merge coastal edge cells into one mesh instead of creating hundreds
