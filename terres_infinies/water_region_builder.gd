@@ -148,10 +148,10 @@ static func sample_water(plan: Dictionary, world_position: Vector3) -> Dictionar
 		return dry_sample
 
 	var local_position := world_position - origin
-	# Heightmap samples span width - 1 and depth - 1 intervals. Using
-	# width/depth here admits an extra strip beyond the real terrain edge.
-	var max_x := float(width - 1) * cell_size
-	var max_z := float(depth - 1) * cell_size
+	# Water plans describe cell areas, not only heightmap sample points.
+	# The final boundary cells extend one full cell beyond the last sample.
+	var max_x := float(width) * cell_size
+	var max_z := float(depth) * cell_size
 	if local_position.x < 0.0 or local_position.z < 0.0 or local_position.x > max_x or local_position.z > max_z:
 		return dry_sample
 	var grid_x := clampi(floori(local_position.x / cell_size), 0, width - 1)
