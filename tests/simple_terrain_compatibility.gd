@@ -119,7 +119,7 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 	scene_root.add_child(generated_water)
-	var expected_water_meshes := (region_plan.get("river_paths", []) as Array).size() + (region_plan.get("lake_cells", []) as Array).size()
+	var expected_water_meshes := (region_plan.get("river_paths", []) as Array).size() + (region_plan.get("lake_cells", []) as Array).size() + (region_plan.get("waterfall_edges", []) as Array).size()
 	if generated_water.get_child_count() != expected_water_meshes or expected_water_meshes == 0:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: planned rivers/lakes did not become water mesh nodes.")
 		quit(1)
@@ -174,5 +174,46 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 
-	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls)
+	var coast_image := Image.create(33, 33, false, Image.FORMAT_RF)
+	coast_image.fill(Color(0.82, 0.0, 0.0, 1.0))
+	for edge_index in range(33):
+		coast_image.set_pixel(edge_index, 0, Color(0.10, 0.0, 0.0, 1.0))
+		coast_image.set_pixel(edge_index, 32, Color(0.10, 0.0, 0.0, 1.0))
+		coast_image.set_pixel(0, edge_index, Color(0.10, 0.0, 0.0, 1.0))
+		coast_image.set_pixel(32, edge_index, Color(0.10, 0.0, 0.0, 1.0))
+	var coast_heightmap := ImageTexture.create_from_image(coast_image)
+	var coastal_plan := WaterRegionBuilder.plan_from_heightmap(
+		coast_heightmap,
+		terrain_origin,
+		Vector2(64.0, 64.0),
+		14.0,
+		&"coastal",
+		47203,
+		-1.0
+	)
+	var ocean_edge_cells: Array = coastal_plan.get("ocean_edge_cells", [])
+	if not bool(coastal_plan.get("valid", false)) or ocean_edge_cells.is_empty():
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal heightmap did not produce ocean-edge cells.")
+		quit(1)
+		return
+	var coastal_water := WaterRegionBuilder.build_water_nodes(coastal_plan, water_material)
+	if coastal_water == null:
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal plan could not generate ocean geometry.")
+		quit(1)
+		return
+	var generated_ocean_tiles := 0
+	for water_node in coastal_water.get_children():
+		if String(water_node.name).begins_with("GeneratedCoastalOcean_"):
+			generated_ocean_tiles += 1
+			var ocean_mesh := water_node as MeshInstance3D
+			if ocean_mesh == null or ocean_mesh.mesh == null or ocean_mesh.mesh.get_surface_count() == 0:
+				push_error("SIMPLE_TERRAIN_LAB_FAILED: generated coastal ocean tile is empty.")
+				quit(1)
+				return
+	if generated_ocean_tiles != ocean_edge_cells.size():
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: not every coastal ocean cell became a water tile.")
+		quit(1)
+		return
+
+	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls, " coastal_ocean_tiles=", generated_ocean_tiles)
 	quit(0)
