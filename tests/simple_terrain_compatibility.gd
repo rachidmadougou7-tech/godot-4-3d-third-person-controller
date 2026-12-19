@@ -201,6 +201,28 @@ func _run_terrain_test() -> void:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal plan could not generate ocean geometry.")
 		quit(1)
 		return
+	# A connected submerged bay must extend inland from the coast, while an
+	# enclosed low basin must not be misclassified as open ocean.
+	var ocean_test_elevations := PackedFloat32Array()
+	ocean_test_elevations.resize(49)
+	ocean_test_elevations.fill(5.0)
+	for edge_index in range(7):
+		ocean_test_elevations[edge_index] = 0.0
+		ocean_test_elevations[42 + edge_index] = 0.0
+		ocean_test_elevations[edge_index * 7] = 0.0
+		ocean_test_elevations[edge_index * 7 + 6] = 0.0
+	ocean_test_elevations[1 * 7 + 3] = 0.0
+	ocean_test_elevations[2 * 7 + 3] = 0.0
+	ocean_test_elevations[3 * 7 + 5] = 0.0
+	var ocean_flood_plan := WaterDistributionPlanner.build_plan(
+		ocean_test_elevations, 7, 7, 1.0, &"coastal", 47204, 1.0
+	)
+	var connected_ocean_cells: Array = ocean_flood_plan.get("ocean_cells", [])
+	if not bool(ocean_flood_plan.get("valid", false)) or not connected_ocean_cells.has(Vector2i(3, 2)) or connected_ocean_cells.has(Vector2i(5, 3)):
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal flood-fill included a sealed basin or missed a connected bay.")
+		quit(1)
+		return
+
 	var generated_ocean_tiles := 0
 	for water_node in coastal_water.get_children():
 		if String(water_node.name).begins_with("GeneratedCoastalOcean_"):
