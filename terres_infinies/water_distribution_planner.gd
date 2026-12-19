@@ -152,10 +152,10 @@ static func build_plan(
 			var current: Vector2i = ocean_queue.pop_back()
 			ocean_cells.append(current)
 			for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				var neighbor_cell := current + direction
+				var neighbor_cell: Vector2i = current + direction
 				if neighbor_cell.x < 0 or neighbor_cell.x >= width or neighbor_cell.y < 0 or neighbor_cell.y >= depth:
 					continue
-				var neighbor_index := neighbor_cell.y * width + neighbor_cell.x
+				var neighbor_index: int = neighbor_cell.y * width + neighbor_cell.x
 				if ocean_seen.has(neighbor_index) or elevations[neighbor_index] > sea_level:
 					continue
 				ocean_seen[neighbor_index] = true
