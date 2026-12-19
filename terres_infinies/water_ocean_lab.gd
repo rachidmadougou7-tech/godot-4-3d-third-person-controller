@@ -207,6 +207,13 @@ func _ready() -> void:
 		push_error("BOUJIE_WATER_LAB_FAILED: underwater bubble particles are missing.")
 		get_tree().quit(1)
 		return
+	for feedback_name in ["WaterEntrySplash", "WaterDiveSound"]:
+		var feedback := swimmer.get_node_or_null(feedback_name) as AudioStreamPlayer3D
+		var feedback_stream := feedback.stream as AudioStreamWAV if feedback != null else null
+		if feedback == null or feedback_stream == null or feedback_stream.data.is_empty() or feedback_stream.loop_mode != AudioStreamWAV.LOOP_DISABLED:
+			push_error("BOUJIE_WATER_LAB_FAILED: water transition sound is missing: " + feedback_name)
+			get_tree().quit(1)
+			return
 	bubble_fx.emitting = true
 	if not bubble_fx.emitting:
 		push_error("BOUJIE_WATER_LAB_FAILED: underwater bubble particles could not be enabled.")
