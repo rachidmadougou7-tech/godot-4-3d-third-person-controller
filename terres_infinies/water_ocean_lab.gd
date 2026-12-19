@@ -22,5 +22,27 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("BOUJIE_WATER_LAB_OK generated_meshes=%d" % generated_meshes)
+	var water_network := preload("res://terres_infinies/water_network.gd").new()
+	water_network.name = "WaterNetworkSmokeTest"
+	add_child(water_network)
+	await get_tree().process_frame
+
+	var lake_sample: Dictionary = water_network.sample_water(Vector3(19.0, 0.0, 0.0))
+	var river_sample: Dictionary = water_network.sample_water(Vector3(-6.0, 0.0, -6.7))
+	var river_current: Vector3 = river_sample.get("current", Vector3.ZERO)
+	var waterfall := water_network.get_node_or_null("Cliff waterfall") as MeshInstance3D
+	if not bool(lake_sample.get("in_water", false)):
+		push_error("BOUJIE_WATER_LAB_FAILED: lake sample was not detected.")
+		get_tree().quit(1)
+		return
+	if not bool(river_sample.get("in_water", false)) or river_current.length() < 0.1:
+		push_error("BOUJIE_WATER_LAB_FAILED: river sample or current was not detected.")
+		get_tree().quit(1)
+		return
+	if waterfall == null or waterfall.mesh == null:
+		push_error("BOUJIE_WATER_LAB_FAILED: waterfall mesh is missing.")
+		get_tree().quit(1)
+		return
+
+	print("BOUJIE_WATER_LAB_OK ocean_meshes=%d lake=ok river=ok current=ok waterfall=ok" % generated_meshes)
 	get_tree().quit(0)

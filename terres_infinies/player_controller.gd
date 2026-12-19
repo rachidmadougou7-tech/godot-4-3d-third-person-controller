@@ -22,6 +22,9 @@ var _right_arm: MeshInstance3D
 var _left_leg: MeshInstance3D
 var _right_leg: MeshInstance3D
 var _touch_look := false
+var _water_surface_height := WATER_LEVEL
+var _water_depth_limit := -2.55
+var _water_current := Vector3.ZERO
 
 func _ready() -> void:
 	_make_input_actions()
@@ -31,7 +34,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
-	var in_water: bool = world_ref != null and world_ref.is_in_lake(global_position)
+	var water_sample: Dictionary = {}
+	if world_ref != null and world_ref.has_method("get_water_sample"):
+		water_sample = world_ref.get_water_sample(global_position)
+	var in_water := bool(water_sample.get("in_water", false))
+	_water_surface_height = float(water_sample.get("surface_height", WATER_LEVEL))
+	_water_depth_limit = float(water_sample.get("depth_limit", -2.55))
+	var sampled_current: Variant = water_sample.get("current", Vector3.ZERO)
+	_water_current = sampled_current if sampled_current is Vector3 else Vector3.ZERO
 	var near_cliff: bool = world_ref != null and world_ref.is_near_cliff(global_position)
 	var move_input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var local_dir := Vector3(move_input.x, 0.0, move_input.y)
@@ -126,20 +136,27 @@ func _climb_move(direction: Vector3, delta: float) -> void:
 
 func _swim_move(direction: Vector3, delta: float, diving: bool) -> void:
 	var target_speed := 3.5
-	velocity.x = move_toward(velocity.x, direction.x * target_speed, 7.0 * delta)
-	velocity.z = move_toward(velocity.z, direction.z * target_speed, 7.0 * delta)
-	var vertical := 0.0
-	if Input.is_action_pressed("jump"):
-		vertical += 1.0
+	var current_velocity := Vector3(_water_current.x, 0.0, _water_current.z)
+	var target_horizontal := direction * target_speed + current_velocity
+	velocity.x = move_toward(velocity.x, target_horizontal.x, 7.0 * delta)
+	velocity.z = move_toward(velocity.z, target_horizontal.z, 7.0 * delta)
+
 	if diving:
-		vertical -= 1.0
-	velocity.y = move_toward(velocity.y, vertical * 2.4, 5.0 * delta)
-	if not diving:
-		velocity.y = maxf(velocity.y, -0.25)
-		global_position.y = minf(global_position.y, WATER_LEVEL + 0.15)
+		velocity.y = move_toward(velocity.y, -3.2, 4.5 * delta)
+		if Input.is_action_pressed("jump"):
+			velocity.y = move_toward(velocity.y, 1.8, 6.0 * delta)
+		if global_position.y <= _water_depth_limit and velocity.y < 0.0:
+			velocity.y = 0.0
 	else:
-		global_position.y = maxf(global_position.y, -2.5)
-	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 if diving else 0.0, 4.0 * delta)
+		var surface_target := _water_surface_height - 0.85
+		var buoyancy := (surface_target - global_position.y) * 7.0 - velocity.y * 2.4
+		velocity.y = clampf(velocity.y + buoyancy * delta, -1.8, 2.0)
+		if Input.is_action_pressed("jump"):
+			velocity.y = maxf(velocity.y, 1.5)
+		if global_position.y < _water_depth_limit:
+			global_position.y = _water_depth_limit
+
+	_visual.rotation.x = lerpf(_visual.rotation.x, -0.38 if diving else 0.0, 4.0 * delta)
 
 func _build_collision() -> void:
 	var shape_node := CollisionShape3D.new()

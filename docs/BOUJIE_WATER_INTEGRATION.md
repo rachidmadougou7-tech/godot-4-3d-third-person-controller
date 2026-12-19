@@ -25,6 +25,15 @@ wave profile and a subdivided surface mesh. This is a first in-world integration
 not a finished water system; the player still uses the prototype lake bounds and
 fixed water level for swim-state detection.
 
+## Current water-network slice
+
+The showcase region now includes a small meandering stream fed by a cliff-side
+waterfall and flowing into the lake. The water network samples lake and river
+regions separately and returns surface height, depth limit and a river-current
+vector. The player controller uses those samples for buoyancy, diving depth and
+current influence. These are prototype values for this showcase map, not yet a
+biome-wide procedural distribution system.
+
 ## Known limits and gates
 
 - Upstream README reports testing on Godot 4.1.1; this project uses Godot 4.7.2.

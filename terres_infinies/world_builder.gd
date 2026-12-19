@@ -9,6 +9,7 @@ func _ready() -> void:
 	_build_sky()
 	_build_ground()
 	_build_lake()
+	_build_waterways()
 	_build_forest()
 	_build_landmarks()
 	_build_lighting()
@@ -91,6 +92,13 @@ func _build_lake() -> void:
 		var angle := TAU * float(n) / 22.0
 		var pos := Vector3(LAKE_CENTER.x + cos(angle) * 9.0, -0.05, sin(angle) * 10.0)
 		_add_rock("Shore rock", pos, Vector3(1.2, 0.7, 1.0), _mat(Color(0.34, 0.38, 0.33)))
+
+
+func _build_waterways() -> void:
+	var network := preload("res://terres_infinies/water_network.gd").new()
+	network.name = "WaterNetwork"
+	add_child(network)
+
 
 func _build_forest() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -222,3 +230,18 @@ func is_in_lake(pos: Vector3) -> bool:
 
 func is_near_cliff(pos: Vector3) -> bool:
 	return absf(pos.x + 15.0) < 2.7 and absf(pos.z + 8.0) < 6.0 and pos.y < 7.0
+
+func get_water_sample(pos: Vector3) -> Dictionary:
+	var network := get_node_or_null("WaterNetwork")
+	if network != null and network.has_method("sample_water"):
+		return network.sample_water(pos)
+	if is_in_lake(pos) and pos.y <= 1.07:
+		return {
+			"in_water": true,
+			"kind": "lake",
+			"surface_height": 0.72,
+			"depth_limit": -2.55,
+			"current": Vector3.ZERO,
+			"underwater": pos.y < 0.57
+		}
+	return {"in_water": false, "kind": "none", "current": Vector3.ZERO}
