@@ -65,6 +65,20 @@ The waterfall plunge pool now uses an animated, broken-foam shader rather
 than a static translucent disc; the headless lab verifies the material and shader
 are attached.
 
+## Terrain-heightmap water planning bridge
+
+The CC0 SimpleTerrain runtime core has been staged under
+`addons/SimpleTerrain/` for an isolated compatibility test. Its GDScript
+heightmap terrain, four chunk LOD meshes and `HeightMapShape3D` collision
+passed under the project's Godot 4.7.2 / GL Compatibility setup. The new
+`WaterRegionBuilder` converts a real `NoiseTexture2D` heightmap into a
+biome-aware `WaterDistributionPlanner` plan. The CI lab verifies that the
+terrain chunks, collision and heightmap-to-water-plan pipeline all work.
+
+This is a tested bridge, not yet the production world generator: SimpleTerrain
+is not an infinite region streamer, and the generated biome plan is not yet
+drawing all planned rivers, lakes and waterfalls into the main playable map.
+
 ## Biome-aware distribution planner
 
 A deterministic height-grid planner now exposes separate water profiles for
