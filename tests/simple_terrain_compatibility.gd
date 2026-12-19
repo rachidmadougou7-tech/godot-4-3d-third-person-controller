@@ -191,7 +191,7 @@ func _run_terrain_test() -> void:
 		47203,
 		-1.0
 	)
-	var ocean_edge_cells: Array = coastal_plan.get("ocean_edge_cells", [])
+	var ocean_edge_cells: Array = coastal_plan.get("ocean_cells", [])
 	if not bool(coastal_plan.get("valid", false)) or ocean_edge_cells.is_empty():
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal heightmap did not produce ocean-edge cells.")
 		quit(1)
