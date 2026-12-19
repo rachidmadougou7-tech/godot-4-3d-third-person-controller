@@ -323,29 +323,64 @@ func _ensure_highland_waterfall(plan: Dictionary) -> void:
 
 
 func _create_biome_albedo_texture(biome: StringName, seed_value: int) -> ImageTexture:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value + 700
-	var base_color := Color(0.17, 0.29, 0.15)
+	# A deterministic, multi-scale 512px material texture. Broad mineral/soil
+	# patches are layered with fine grain so the terrain is not a flat tint.
+	var broad_noise := FastNoiseLite.new()
+	broad_noise.seed = seed_value + 700
+	broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	broad_noise.frequency = 0.018
+	broad_noise.fractal_octaves = 4
+	broad_noise.fractal_gain = 0.52
+	var detail_noise := FastNoiseLite.new()
+	detail_noise.seed = seed_value + 1700
+	detail_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	detail_noise.frequency = 0.12
+	detail_noise.fractal_octaves = 3
+	var grain_noise := FastNoiseLite.new()
+	grain_noise.seed = seed_value + 2700
+	grain_noise.frequency = 0.7
+	var soil_dark := Color(0.105, 0.19, 0.105)
+	var soil_light := Color(0.30, 0.34, 0.19)
+	var rock_tone := Color(0.34, 0.33, 0.29)
+	var sand_tone := Color(0.57, 0.46, 0.30)
 	match String(biome):
 		"desert":
-			base_color = Color(0.55, 0.42, 0.27)
+			soil_dark = Color(0.30, 0.22, 0.13)
+			soil_light = Color(0.66, 0.49, 0.29)
+			rock_tone = Color(0.39, 0.32, 0.24)
+			sand_tone = Color(0.72, 0.58, 0.37)
 		"wetland":
-			base_color = Color(0.23, 0.31, 0.22)
+			soil_dark = Color(0.105, 0.16, 0.105)
+			soil_light = Color(0.30, 0.34, 0.20)
+			rock_tone = Color(0.25, 0.29, 0.25)
+			sand_tone = Color(0.39, 0.37, 0.25)
 		"mountain":
-			base_color = Color(0.39, 0.40, 0.37)
-	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	for y in range(32):
-		for x in range(32):
-			var grain := rng.randf_range(-0.055, 0.055)
-			var mottling := 0.025 * sin(float(x) * 0.8 + float(y) * 0.37)
-			image.set_pixel(x, y, Color(
-				clampf(base_color.r + grain + mottling, 0.0, 1.0),
-				clampf(base_color.g + grain + mottling, 0.0, 1.0),
-				clampf(base_color.b + grain + mottling, 0.0, 1.0),
-				1.0
-			))
+			soil_dark = Color(0.20, 0.22, 0.20)
+			soil_light = Color(0.43, 0.42, 0.37)
+			rock_tone = Color(0.49, 0.48, 0.43)
+			sand_tone = Color(0.34, 0.32, 0.27)
+	var image := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	for y in range(512):
+		for x in range(512):
+			var broad := broad_noise.get_noise_2d(float(x), float(y))
+			var detail := detail_noise.get_noise_2d(float(x), float(y))
+			var grain := grain_noise.get_noise_2d(float(x), float(y))
+			var patch := clampf(0.5 + broad * 0.72 + detail * 0.18, 0.0, 1.0)
+			var color := soil_dark.lerp(soil_light, smoothstep(0.18, 0.82, patch))
+			var exposed_rock := smoothstep(0.48, 0.82, absf(detail + broad * 0.42))
+			color = color.lerp(rock_tone, exposed_rock * (0.24 if biome == &"mountain" else 0.10))
+			if biome == &"desert" or biome == &"coastal":
+				var sandy_patch := smoothstep(0.12, 0.72, broad + detail * 0.35)
+				color = color.lerp(sand_tone, sandy_patch * (0.30 if biome == &"desert" else 0.18))
+			elif biome == &"wetland":
+				var damp_patch := smoothstep(-0.15, 0.55, -broad + detail * 0.25)
+				color = color.lerp(Color(0.12, 0.19, 0.12), damp_patch * 0.22)
+			var grain_amount := grain * 0.035
+			color.r = clampf(color.r + grain_amount, 0.0, 1.0)
+			color.g = clampf(color.g + grain_amount, 0.0, 1.0)
+			color.b = clampf(color.b + grain_amount, 0.0, 1.0)
+			image.set_pixel(x, y, Color(color.r, color.g, color.b, 1.0))
 	return ImageTexture.create_from_image(image)
-
 
 func _add_biome_scatter(heightmap: Texture2D, region_center: Vector3, biome: StringName, seed_value: int) -> void:
 	var image := heightmap.get_image()
