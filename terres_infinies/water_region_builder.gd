@@ -46,4 +46,140 @@ static func plan_from_heightmap(
 	plan["world_origin"] = world_origin
 	plan["region_size"] = terrain_size
 	plan["height_scale"] = height_scale
+	plan["grid_width"] = width
+	plan["grid_depth"] = depth
+	plan["cell_size"] = cell_x
+	plan["elevations"] = elevations
 	return plan
+
+static func build_water_nodes(plan: Dictionary, water_material: Material = null) -> Node3D:
+	if not bool(plan.get("valid", false)):
+		return null
+	var container := Node3D.new()
+	container.name = "GeneratedBiomeWater"
+	container.position = plan.get("world_origin", Vector3.ZERO)
+	var elevations: PackedFloat32Array = plan.get("elevations", PackedFloat32Array())
+	var width := int(plan.get("grid_width", 0))
+	var cell_size := float(plan.get("cell_size", 0.0))
+	var origin: Vector3 = plan.get("world_origin", Vector3.ZERO)
+	if width < 3 or cell_size <= 0.0 or elevations.is_empty():
+		container.free()
+		return null
+	var material := water_material
+	if material == null:
+		var fallback := StandardMaterial3D.new()
+		fallback.albedo_color = Color(0.06, 0.34, 0.43, 0.78)
+		fallback.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		fallback.roughness = 0.22
+		material = fallback
+
+	var river_index := 0
+	for path in plan.get("river_paths", []):
+		var river_mesh := _create_river_mesh(path, elevations, width, cell_size, origin, cell_size * 1.15, 0.055)
+		if river_mesh == null:
+			continue
+		var river := MeshInstance3D.new()
+		river.name = "GeneratedRiver_%02d" % river_index
+		river.mesh = river_mesh
+		river.material_override = material
+		river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		container.add_child(river)
+		river_index += 1
+
+	var lake_index := 0
+	for lake_cell in plan.get("lake_cells", []):
+		var lake_mesh := _create_lake_mesh(lake_cell, elevations, width, cell_size, origin, cell_size * 1.45, 0.16)
+		if lake_mesh == null:
+			continue
+		var lake := MeshInstance3D.new()
+		lake.name = "GeneratedLake_%02d" % lake_index
+		lake.mesh = lake_mesh
+		lake.material_override = material
+		lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		container.add_child(lake)
+		lake_index += 1
+	return container
+
+static func _create_river_mesh(
+	path: Array,
+	elevations: PackedFloat32Array,
+	grid_width: int,
+	cell_size: float,
+	origin: Vector3,
+	river_width: float,
+	surface_offset: float
+) -> ArrayMesh:
+	if path.size() < 2:
+		return null
+	var points: Array[Vector3] = []
+	for cell in path:
+		var grid_cell: Vector2i = cell
+		var index := grid_cell.y * grid_width + grid_cell.x
+		if index < 0 or index >= elevations.size():
+			return null
+		points.append(Vector3(
+			float(grid_cell.x) * cell_size,
+			elevations[index] + surface_offset - origin.y,
+			float(grid_cell.y) * cell_size
+		))
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half_width := river_width * 0.5
+	for i in range(points.size() - 1):
+		var previous := points[maxi(0, i - 1)]
+		var following := points[mini(points.size() - 1, i + 2)]
+		var tangent := Vector2(following.x - previous.x, following.z - previous.z).normalized()
+		if tangent.length_squared() < 0.001:
+			continue
+		var side := Vector2(-tangent.y, tangent.x) * half_width
+		var left_a := points[i] + Vector3(side.x, 0.0, side.y)
+		var right_a := points[i] - Vector3(side.x, 0.0, side.y)
+		var left_b := points[i + 1] + Vector3(side.x, 0.0, side.y)
+		var right_b := points[i + 1] - Vector3(side.x, 0.0, side.y)
+		var u0 := float(i) / float(points.size() - 1)
+		var u1 := float(i + 1) / float(points.size() - 1)
+		_add_triangle(surface, left_a, left_b, right_a, Vector2(0.0, u0), Vector2(0.0, u1), Vector2(1.0, u0))
+		_add_triangle(surface, right_a, left_b, right_b, Vector2(1.0, u0), Vector2(0.0, u1), Vector2(1.0, u1))
+	surface.generate_normals()
+	return surface.commit()
+
+static func _create_lake_mesh(
+	cell: Vector2i,
+	elevations: PackedFloat32Array,
+	grid_width: int,
+	cell_size: float,
+	origin: Vector3,
+	radius: float,
+	surface_offset: float
+) -> ArrayMesh:
+	var index := cell.y * grid_width + cell.x
+	if index < 0 or index >= elevations.size():
+		return null
+	var center := Vector3(float(cell.x) * cell_size, elevations[index] + surface_offset - origin.y, float(cell.y) * cell_size)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SEGMENTS := 24
+	for i in range(SEGMENTS):
+		var angle_a := TAU * float(i) / float(SEGMENTS)
+		var angle_b := TAU * float(i + 1) / float(SEGMENTS)
+		var point_a := center + Vector3(cos(angle_a) * radius, 0.0, sin(angle_a) * radius)
+		var point_b := center + Vector3(cos(angle_b) * radius, 0.0, sin(angle_b) * radius)
+		_add_triangle(surface, center, point_b, point_a, Vector2(0.5, 0.5), Vector2(0.5 + cos(angle_b) * 0.5, 0.5 + sin(angle_b) * 0.5), Vector2(0.5 + cos(angle_a) * 0.5, 0.5 + sin(angle_a) * 0.5))
+	surface.generate_normals()
+	return surface.commit()
+
+static func _add_triangle(
+	surface: SurfaceTool,
+	a: Vector3,
+	b: Vector3,
+	c: Vector3,
+	uv_a: Vector2,
+	uv_b: Vector2,
+	uv_c: Vector2
+) -> void:
+	surface.set_uv(uv_a)
+	surface.add_vertex(a)
+	surface.set_uv(uv_b)
+	surface.add_vertex(b)
+	surface.set_uv(uv_c)
+	surface.add_vertex(c)
