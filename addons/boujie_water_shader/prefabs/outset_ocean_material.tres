@@ -1,9 +1,9 @@
 [gd_resource type="ShaderMaterial" load_steps=5 format=3 uid="uid://cvnsu7lttsfsh"]
 
 [ext_resource type="Shader" path="res://addons/boujie_water_shader/shader/water.gdshader" id="1_h8y5l"]
-[ext_resource type="Texture2D" uid="uid://c28pojjx0kja3" path="res://addons/boujie_water_shader/shader/ocean_albedo_1.png" id="2_ibivn"]
-[ext_resource type="Texture2D" uid="uid://bk6tootchx5gx" path="res://addons/boujie_water_shader/shader/foam_1.png" id="3_6k1av"]
-[ext_resource type="Texture2D" uid="uid://cpav8p4gip0uk" path="res://addons/boujie_water_shader/shader/refraction.png" id="4_3nf31"]
+[ext_resource type="Texture2D" path="res://addons/boujie_water_shader/shader/ocean_albedo_1.png" id="2_ibivn"]
+[ext_resource type="Texture2D" path="res://addons/boujie_water_shader/shader/foam_1.png" id="3_6k1av"]
+[ext_resource type="Texture2D" path="res://addons/boujie_water_shader/shader/refraction.png" id="4_3nf31"]
 
 [resource]
 render_priority = 0
