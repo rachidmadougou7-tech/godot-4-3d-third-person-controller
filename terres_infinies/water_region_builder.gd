@@ -118,7 +118,7 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null)
 	var ocean_index := 0
 	var sea_level := float(plan.get("sea_level", -0.35))
 	var depth := int(plan.get("grid_depth", 0))
-	for ocean_cell_value in plan.get("ocean_edge_cells", []):
+	for ocean_cell_value in plan.get("ocean_cells", plan.get("ocean_edge_cells", [])):
 		var ocean_cell: Vector2i = ocean_cell_value
 		if ocean_cell.x < 0 or ocean_cell.x >= width or ocean_cell.y < 0 or ocean_cell.y >= depth:
 			continue
