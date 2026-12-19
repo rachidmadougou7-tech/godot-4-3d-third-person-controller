@@ -124,6 +124,7 @@ static func build_plan(
 
 	var ocean_edge_cells: Array[Vector2i] = []
 	var ocean_cells: Array[Vector2i] = []
+	var ocean_cell_lookup: Dictionary = {}
 	if bool(profile["ocean_edge_enabled"]):
 		for x in range(width):
 			if elevations[x] <= sea_level:
@@ -161,6 +162,7 @@ static func build_plan(
 					continue
 				ocean_seen[neighbor_index] = true
 				ocean_queue.append(neighbor_cell)
+		ocean_cell_lookup = ocean_seen.duplicate()
 
 	# Count unique wet cells: river/lake/ocean regions can overlap at
 	# confluences and coastlines, and must not be double-counted as extra water.
@@ -182,6 +184,7 @@ static func build_plan(
 		"waterfall_edges": waterfall_edges,
 		"ocean_edge_cells": ocean_edge_cells,
 		"ocean_cells": ocean_cells,
+		"ocean_cell_lookup": ocean_cell_lookup,
 		"dry_land_ratio": dry_ratio,
 		"wet_cell_count": wet_cells,
 		"max_flow_accumulation": max_flow_accumulation
