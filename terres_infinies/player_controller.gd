@@ -1,0 +1,231 @@
+extends CharacterBody3D
+
+enum MoveState { GROUNDED, AIRBORNE, FREEFALL, CLIMBING, SWIMMING, DIVING }
+const WALK_SPEED := 5.2
+const RUN_SPEED := 8.0
+const JUMP_IMPULSE := 8.6
+const GRAVITY := 22.0
+const WATER_LEVEL := 0.72
+
+var world_ref: Node3D
+var state: MoveState = MoveState.GROUNDED
+var camera_yaw := 0.0
+var camera_pitch := -0.18
+var wind := Vector3(0.8, 0.0, 0.15)
+var _time := 0.0
+var _visual: Node3D
+var _camera_pivot: Node3D
+var _camera: Camera3D
+var _body_mesh: MeshInstance3D
+var _left_arm: MeshInstance3D
+var _right_arm: MeshInstance3D
+var _left_leg: MeshInstance3D
+var _right_leg: MeshInstance3D
+var _touch_look := false
+
+func _ready() -> void:
+	_make_input_actions()
+	_build_collision()
+	_build_avatar()
+	_build_camera()
+
+func _physics_process(delta: float) -> void:
+	_time += delta
+	var in_water := world_ref != null and world_ref.is_in_lake(global_position)
+	var near_cliff := world_ref != null and world_ref.is_near_cliff(global_position)
+	var move_input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var local_dir := Vector3(move_input.x, 0.0, move_input.y)
+	var direction := local_dir.rotated(Vector3.UP, camera_yaw)
+	direction.y = 0.0
+	direction = direction.normalized()
+	var running := Input.is_action_pressed("run")
+
+	if in_water and state != MoveState.CLIMBING:
+		if Input.is_action_pressed("dive"):
+			state = MoveState.DIVING
+		else:
+			state = MoveState.SWIMMING
+	elif state == MoveState.SWIMMING or state == MoveState.DIVING:
+		state = MoveState.AIRBORNE
+
+	if near_cliff and Input.is_action_pressed("climb"):
+		state = MoveState.CLIMBING
+	elif state == MoveState.CLIMBING and not Input.is_action_pressed("climb"):
+		state = MoveState.AIRBORNE
+
+	match state:
+		MoveState.GROUNDED:
+			_ground_move(direction, running, delta)
+			if not is_on_floor():
+				state = MoveState.AIRBORNE
+		MoveState.AIRBORNE:
+			_air_move(direction, delta)
+			if in_water:
+				state = MoveState.SWIMMING
+			elif velocity.y < -13.0:
+				state = MoveState.FREEFALL
+			elif is_on_floor():
+				state = MoveState.GROUNDED
+		MoveState.FREEFALL:
+			_freefall_move(direction, delta)
+			if in_water:
+				state = MoveState.SWIMMING
+			elif is_on_floor():
+				state = MoveState.GROUNDED
+		MoveState.CLIMBING:
+			_climb_move(direction, delta)
+		MoveState.SWIMMING, MoveState.DIVING:
+			_swim_move(direction, delta, state == MoveState.DIVING)
+
+	_animate_avatar(direction)
+	move_and_slide()
+	if is_on_floor() and state == MoveState.AIRBORNE:
+		state = MoveState.GROUNDED
+	_update_camera(delta)
+
+func _ground_move(direction: Vector3, running: bool, delta: float) -> void:
+	var speed := RUN_SPEED if running else WALK_SPEED
+	var target := direction * speed
+	velocity.x = move_toward(velocity.x, target.x, 24.0 * delta)
+	velocity.z = move_toward(velocity.z, target.z, 24.0 * delta)
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	elif Input.is_action_just_pressed("jump"):
+		# A short crouch/anticipation pulse precedes the takeoff impulse.
+		_visual.scale.y = 0.91
+		velocity.y = JUMP_IMPULSE
+		state = MoveState.AIRBORNE
+	else:
+		velocity.y = -0.2
+
+func _air_move(direction: Vector3, delta: float) -> void:
+	velocity.x = move_toward(velocity.x, direction.x * 5.0, 5.0 * delta)
+	velocity.z = move_toward(velocity.z, direction.z * 5.0, 5.0 * delta)
+	velocity.y -= GRAVITY * delta
+	if Input.is_action_pressed("jump") and velocity.y > 0.0:
+		velocity.y += 5.0 * delta
+
+func _freefall_move(direction: Vector3, delta: float) -> void:
+	# Spread body posture, aerodynamic drag and steerable lateral movement.
+	velocity.x = move_toward(velocity.x, direction.x * 6.0 + wind.x, 3.8 * delta)
+	velocity.z = move_toward(velocity.z, direction.z * 6.0 + wind.z, 3.8 * delta)
+	velocity.y = maxf(velocity.y - GRAVITY * 0.72 * delta, -18.0)
+	_visual.rotation.z = lerpf(_visual.rotation.z, -direction.x * 0.42 + sin(_time * 2.1) * 0.035, 4.0 * delta)
+	_visual.rotation.x = lerpf(_visual.rotation.x, -0.24 - direction.z * 0.12, 3.0 * delta)
+
+func _climb_move(direction: Vector3, delta: float) -> void:
+	velocity = Vector3.ZERO
+	var vertical := Input.get_action_strength("move_up") - Input.get_action_strength("move_down")
+	velocity.y = vertical * 3.1
+	velocity.x = direction.x * 1.1
+	if Input.is_action_just_pressed("jump"):
+		velocity.y = 6.0
+		velocity.z = 3.0
+		state = MoveState.AIRBORNE
+	global_position.x = move_toward(global_position.x, -13.85, 5.0 * delta)
+
+func _swim_move(direction: Vector3, delta: float, diving: bool) -> void:
+	var target_speed := 3.5
+	velocity.x = move_toward(velocity.x, direction.x * target_speed, 7.0 * delta)
+	velocity.z = move_toward(velocity.z, direction.z * target_speed, 7.0 * delta)
+	var vertical := 0.0
+	if Input.is_action_pressed("jump"):
+		vertical += 1.0
+	if diving:
+		vertical -= 1.0
+	velocity.y = move_toward(velocity.y, vertical * 2.4, 5.0 * delta)
+	if not diving:
+		velocity.y = maxf(velocity.y, -0.25)
+		global_position.y = minf(global_position.y, WATER_LEVEL + 0.15)
+	else:
+		global_position.y = maxf(global_position.y, -2.5)
+	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 if diving else 0.0, 4.0 * delta)
+
+func _build_collision() -> void:
+	var shape_node := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.38
+	capsule.height = 1.8
+	shape_node.shape = capsule
+	shape_node.position.y = 0.9
+	add_child(shape_node)
+
+func _build_avatar() -> void:
+	_visual = Node3D.new()
+	_visual.name = "TemporaryExplorerAvatar"
+	add_child(_visual)
+	_body_mesh = _part("Torso", Vector3(0.0, 1.15, 0.0), Vector3(0.48, 0.72, 0.28), Color(0.20, 0.32, 0.29))
+	_part("Head", Vector3(0.0, 1.78, 0.0), Vector3(0.34, 0.38, 0.34), Color(0.48, 0.31, 0.20))
+	_left_arm = _part("Left arm", Vector3(-0.36, 1.17, 0.0), Vector3(0.16, 0.62, 0.17), Color(0.45, 0.30, 0.20))
+	_right_arm = _part("Right arm", Vector3(0.36, 1.17, 0.0), Vector3(0.16, 0.62, 0.17), Color(0.45, 0.30, 0.20))
+	_left_leg = _part("Left leg", Vector3(-0.15, 0.48, 0.0), Vector3(0.19, 0.65, 0.20), Color(0.17, 0.21, 0.23))
+	_right_leg = _part("Right leg", Vector3(0.15, 0.48, 0.0), Vector3(0.19, 0.65, 0.20), Color(0.17, 0.21, 0.23))
+
+func _part(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = label
+	var mesh := CapsuleMesh.new()
+	mesh.radius = minf(size.x, size.z) * 0.5
+	mesh.height = size.y
+	node.mesh = mesh
+	node.position = pos
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.82
+	node.material_override = mat
+	_visual.add_child(node)
+	return node
+
+func _build_camera() -> void:
+	_camera_pivot = Node3D.new()
+	_camera_pivot.position = Vector3(0, 1.45, 0)
+	add_child(_camera_pivot)
+	_camera = Camera3D.new()
+	_camera.position = Vector3(0, 1.0, 6.8)
+	_camera.current = true
+	_camera.fov = 70.0
+	_camera_pivot.add_child(_camera)
+	_camera.look_at(global_position + Vector3(0, 1.3, 0), Vector3.UP)
+
+func _update_camera(delta: float) -> void:
+	_camera_pivot.position = Vector3(0, 1.35, 0)
+	_camera_pivot.rotation = Vector3(camera_pitch, camera_yaw, 0)
+	_camera.position = _camera.position.lerp(Vector3(0, 0.7, 6.8), 5.0 * delta)
+	_camera.look_at(_camera_pivot.global_position + Vector3(0, 0.15, 0), Vector3.UP)
+
+func _animate_avatar(direction: Vector3) -> void:
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.6
+	var swing := sin(_time * 9.0) * 0.48 if moving and is_on_floor() else 0.0
+	_left_arm.rotation.x = swing
+	_right_arm.rotation.x = -swing
+	_left_leg.rotation.x = -swing
+	_right_leg.rotation.x = swing
+	if state == MoveState.FREEFALL:
+		_left_arm.rotation.z = 0.95
+		_right_arm.rotation.z = -0.95
+	else:
+		_left_arm.rotation.z = lerpf(_left_arm.rotation.z, 0.08, 5.0 * get_physics_process_delta_time())
+		_right_arm.rotation.z = lerpf(_right_arm.rotation.z, -0.08, 5.0 * get_physics_process_delta_time())
+	_visual.scale.y = lerpf(_visual.scale.y, 1.0, 8.0 * get_physics_process_delta_time())
+	if Vector2(direction.x, direction.z).length() > 0.1 and state != MoveState.SWIMMING and state != MoveState.DIVING:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), 8.0 * get_physics_process_delta_time())
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenDrag:
+		camera_yaw -= event.relative.x * 0.004
+		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, -0.85, 0.25)
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		camera_yaw -= event.relative.x * 0.004
+		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, -0.85, 0.25)
+
+func _make_input_actions() -> void:
+	var keys := {
+		"move_up": KEY_W, "move_down": KEY_S, "move_left": KEY_A, "move_right": KEY_D,
+		"jump": KEY_SPACE, "run": KEY_SHIFT, "dive": KEY_CTRL, "climb": KEY_E
+	}
+	for action in keys:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		var ev := InputEventKey.new()
+		ev.physical_keycode = keys[action]
+		InputMap.action_add_event(action, ev)
