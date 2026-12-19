@@ -37,12 +37,19 @@ those samples for buoyancy, diving depth and current influence. A depth threshol
 also toggles animated underwater caustics and lightweight bubble particles. The
 water network now creates spatial ambience loops for the ocean, waterfall,
 river and lake using short procedural PCM streams, with seamless loop-boundary
-checks. The current demo now has low-poly procedural fish with tail animation,
-seagrass clusters, submerged rocks and a small underwater ruin as placeholders
-for later replacement with higher-quality assets. These are
+checks. The current demo now has separate uneven lakebed and ocean-floor meshes with
+static collision, plus low-poly procedural fish with tail animation, seagrass
+clusters, submerged rocks and a small underwater ruin as placeholders for later
+replacement with higher-quality assets. These are
 prototype values for this showcase map, not yet a biome-wide procedural
 distribution system.
 
+
+The showcase lake and coastal ocean now have separate procedurally
+generated seabed meshes with vertex-colour sediment variation and concave static
+collision. The water lab checks that both beds contain mesh faces and collision
+shapes. This is local showcase-floor geometry, not yet a streamed underwater
+terrain system for every biome.
 
 ## Spatial water ambience
 
