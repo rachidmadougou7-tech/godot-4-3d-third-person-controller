@@ -123,6 +123,7 @@ static func build_plan(
 				lake_cells.append(Vector2i(x, z))
 
 	var ocean_edge_cells: Array[Vector2i] = []
+	var ocean_cells: Array[Vector2i] = []
 	if bool(profile["ocean_edge_enabled"]):
 		for x in range(width):
 			if elevations[x] <= sea_level:
@@ -137,12 +138,35 @@ static func build_plan(
 			if elevations[east_index] <= sea_level:
 				ocean_edge_cells.append(Vector2i(width - 1, z))
 
+		# Flood-fill submerged cells connected to the region boundary. This
+		# creates a continuous coastal sea while leaving enclosed inland basins
+		# to the lake planner instead of turning every low cell into ocean.
+		var ocean_queue: Array[Vector2i] = []
+		var ocean_seen: Dictionary = {}
+		for edge_cell in ocean_edge_cells:
+			var edge_index := edge_cell.y * width + edge_cell.x
+			if not ocean_seen.has(edge_index):
+				ocean_seen[edge_index] = true
+				ocean_queue.append(edge_cell)
+		while not ocean_queue.is_empty():
+			var current: Vector2i = ocean_queue.pop_back()
+			ocean_cells.append(current)
+			for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var neighbor_cell := current + direction
+				if neighbor_cell.x < 0 or neighbor_cell.x >= width or neighbor_cell.y < 0 or neighbor_cell.y >= depth:
+					continue
+				var neighbor_index := neighbor_cell.y * width + neighbor_cell.x
+				if ocean_seen.has(neighbor_index) or elevations[neighbor_index] > sea_level:
+					continue
+				ocean_seen[neighbor_index] = true
+			ocean_queue.append(neighbor_cell)
+
 	# Count unique wet cells: river/lake/ocean regions can overlap at
 	# confluences and coastlines, and must not be double-counted as extra water.
 	var wet_cell_set: Dictionary = river_cells.duplicate()
 	for lake_cell in lake_cells:
 		wet_cell_set[lake_cell.y * width + lake_cell.x] = true
-	for ocean_cell in ocean_edge_cells:
+	for ocean_cell in ocean_cells:
 		wet_cell_set[ocean_cell.y * width + ocean_cell.x] = true
 	var wet_cells := wet_cell_set.size()
 	var dry_ratio := clampf(1.0 - float(wet_cells) / float(cell_count), 0.0, 1.0)
@@ -156,6 +180,7 @@ static func build_plan(
 		"lake_cells": lake_cells,
 		"waterfall_edges": waterfall_edges,
 		"ocean_edge_cells": ocean_edge_cells,
+		"ocean_cells": ocean_cells,
 		"dry_land_ratio": dry_ratio,
 		"wet_cell_count": wet_cells,
 		"max_flow_accumulation": max_flow_accumulation
