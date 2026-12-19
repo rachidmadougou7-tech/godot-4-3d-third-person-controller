@@ -228,7 +228,58 @@ func _run_terrain_test() -> void:
 		return
 	var generated_ocean_tiles := ocean_edge_cells.size()
 
-	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls, " coastal_ocean_tiles=", generated_ocean_tiles)
+	# Runtime sampling contract for generated ocean, lake and river regions.
+	var sample_elevations := PackedFloat32Array()
+	sample_elevations.resize(25)
+	sample_elevations.fill(2.0)
+	var sample_plan_base := {
+		"valid": true,
+		"world_origin": Vector3.ZERO,
+		"grid_width": 5,
+		"grid_depth": 5,
+		"cell_size": 2.0,
+		"sea_level": 0.0,
+		"elevations": sample_elevations,
+		"ocean_cells": [],
+		"ocean_cell_lookup": {},
+		"lake_cells": [],
+		"river_paths": []
+	}
+	var sample_river_plan := sample_plan_base.duplicate(true)
+	sample_river_plan["river_paths"] = [[Vector2i(1, 2), Vector2i(3, 2)]]
+	var river_sample := WaterRegionBuilder.sample_water(sample_river_plan, Vector3(4.0, 2.055, 4.0))
+	if not bool(river_sample.get("in_water", false)) or String(river_sample.get("kind", "")) != "river":
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: generated river water sampling did not detect the river.")
+		quit(1)
+		return
+
+	var sample_lake_plan := sample_plan_base.duplicate(true)
+	sample_lake_plan["lake_cells"] = [Vector2i(2, 2)]
+	var lake_sample := WaterRegionBuilder.sample_water(sample_lake_plan, Vector3(4.0, 2.10, 4.0))
+	if not bool(lake_sample.get("in_water", false)) or String(lake_sample.get("kind", "")) != "lake":
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: generated lake water sampling did not detect the lake.")
+		quit(1)
+		return
+
+	var sample_ocean_plan := sample_plan_base.duplicate(true)
+	var ocean_elevations := PackedFloat32Array()
+	ocean_elevations.resize(25)
+	ocean_elevations.fill(-2.0)
+	sample_ocean_plan["elevations"] = ocean_elevations
+	sample_ocean_plan["ocean_cells"] = [Vector2i(0, 0)]
+	sample_ocean_plan["ocean_cell_lookup"] = {0: true}
+	var ocean_sample := WaterRegionBuilder.sample_water(sample_ocean_plan, Vector3(1.0, 0.0, 1.0))
+	if not bool(ocean_sample.get("in_water", false)) or String(ocean_sample.get("kind", "")) != "ocean":
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: generated coastal ocean sampling did not detect the ocean.")
+		quit(1)
+		return
+	var dry_sample := WaterRegionBuilder.sample_water(sample_river_plan, Vector3(20.0, 2.0, 20.0))
+	if bool(dry_sample.get("in_water", false)):
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: generated region sampler reported water outside the region.")
+		quit(1)
+		return
+
+	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls, " coastal_ocean_tiles=", generated_ocean_tiles, " runtime_sampling=ok")
 	mountain_water.free()
 	coastal_water.free()
 	scene_root.queue_free()
