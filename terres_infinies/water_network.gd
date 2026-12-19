@@ -198,6 +198,45 @@ func _build_waterfall() -> void:
 	waterfall.material_override = material
 	add_child(waterfall)
 
+	var spray := CPUParticles3D.new()
+	spray.name = "Waterfall spray"
+	spray.amount = 28
+	spray.lifetime = 0.85
+	spray.direction = Vector3(0.0, 1.0, 0.0)
+	spray.spread = 62.0
+	spray.gravity = Vector3(0.0, -5.5, 0.0)
+	spray.initial_velocity_min = 1.1
+	spray.initial_velocity_max = 2.8
+	spray.scale_amount_min = 0.35
+	spray.scale_amount_max = 0.85
+	spray.position = Vector3(-14.25, 0.28, -8.0)
+	var droplet_mesh := SphereMesh.new()
+	droplet_mesh.radius = 0.035
+	droplet_mesh.height = 0.07
+	var droplet_material := StandardMaterial3D.new()
+	droplet_material.albedo_color = Color(0.42, 0.78, 0.84, 0.62)
+	droplet_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	droplet_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	droplet_mesh.material = droplet_material
+	spray.mesh = droplet_mesh
+	add_child(spray)
+
+	var plunge_pool := MeshInstance3D.new()
+	plunge_pool.name = "Waterfall plunge pool foam"
+	var foam_mesh := CylinderMesh.new()
+	foam_mesh.top_radius = 1.75
+	foam_mesh.bottom_radius = 1.75
+	foam_mesh.height = 0.045
+	plunge_pool.mesh = foam_mesh
+	plunge_pool.position = Vector3(-13.8, 0.055, -8.0)
+	var foam_material := StandardMaterial3D.new()
+	foam_material.albedo_color = Color(0.48, 0.78, 0.79, 0.36)
+	foam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foam_material.roughness = 0.3
+	foam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plunge_pool.material_override = foam_material
+	add_child(plunge_pool)
+
 func _build_underwater_ecology() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 60421
