@@ -49,6 +49,7 @@ static func plan_from_heightmap(
 	plan["grid_width"] = width
 	plan["grid_depth"] = depth
 	plan["cell_size"] = cell_x
+	plan["sea_level"] = sea_level
 	plan["elevations"] = elevations
 	return plan
 
@@ -111,6 +112,28 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null)
 		waterfall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		container.add_child(waterfall)
 		waterfall_index += 1
+
+	# Coastal cells are actual water surfaces too; keep them at the region's
+	# configured sea level rather than leaving them as planner-only metadata.
+	var ocean_index := 0
+	var sea_level := float(plan.get("sea_level", -0.35))
+	var depth := int(plan.get("grid_depth", 0))
+	for ocean_cell_value in plan.get("ocean_edge_cells", []):
+		var ocean_cell: Vector2i = ocean_cell_value
+		if ocean_cell.x < 0 or ocean_cell.x >= width or ocean_cell.y < 0 or ocean_cell.y >= depth:
+			continue
+		var ocean := MeshInstance3D.new()
+		ocean.name = "GeneratedCoastalOcean_%03d" % ocean_index
+		ocean.mesh = _create_ocean_tile_mesh(cell_size)
+		ocean.material_override = material
+		ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ocean.position = Vector3(
+			(float(ocean_cell.x) + 0.5) * cell_size,
+			sea_level + 0.04 - origin.y,
+			(float(ocean_cell.y) + 0.5) * cell_size
+		)
+		container.add_child(ocean)
+		ocean_index += 1
 	return container
 
 static func _create_river_mesh(
@@ -214,6 +237,11 @@ static func _create_waterfall_mesh(
 	_add_triangle(surface, right_top, left_bottom, right_bottom, Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(1.0, 1.0))
 	surface.generate_normals()
 	return surface.commit()
+
+static func _create_ocean_tile_mesh(cell_size: float) -> PlaneMesh:
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(cell_size, cell_size)
+	return mesh
 
 static func _add_triangle(
 	surface: SurfaceTool,
