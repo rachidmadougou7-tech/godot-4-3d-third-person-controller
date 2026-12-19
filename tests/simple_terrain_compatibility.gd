@@ -230,6 +230,8 @@ func _run_terrain_test() -> void:
 	var generated_ocean_tiles := ocean_edge_cells.size()
 
 	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls, " coastal_ocean_tiles=", generated_ocean_tiles)
+	mountain_water.free()
+	coastal_water.free()
 	scene_root.queue_free()
 	await process_frame
 	quit(0)
