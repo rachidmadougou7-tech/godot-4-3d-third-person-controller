@@ -169,13 +169,13 @@ func _build_biome_region(
 		14.0,
 		biome,
 		seed_value,
-		-0.39 if coastal else -1.0
+		-0.43 if coastal else -1.0
 	)
 	if not bool(plan.get("valid", false)):
 		push_warning("Biome region %s could not build its water plan: %s" % [region_id, str(plan.get("error", "unknown"))])
 		return
 	plan["region_id"] = region_id
-	var water_nodes := WaterRegionBuilder.build_water_nodes(plan, null, false)
+	var water_nodes := WaterRegionBuilder.build_water_nodes(plan, null, coastal)
 	if water_nodes != null:
 		water_nodes.name = region_id + "Water"
 		add_child(water_nodes)
