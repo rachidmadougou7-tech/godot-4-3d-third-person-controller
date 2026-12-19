@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "terres-infinies-godot-preview",
+  "main": "cloudflare-preview/worker.js",
+  "compatibility_date": "2026-12-19",
+  "assets": {
+    "directory": "./build/web",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  }
+}
