@@ -32,6 +32,7 @@ func _build_water_audio() -> void:
 	_add_water_ambience("OceanAmbience", Vector3(0.0, -0.2, 54.0), 12031, 0.035, 0.22, 0.24, -25.0, 220.0, 18.0)
 	_add_water_ambience("WaterfallAmbience", Vector3(-14.25, 2.0, -8.0), 12032, 0.24, 0.58, 0.25, -19.0, 42.0, 7.0)
 	_add_water_ambience("RiverAmbience", Vector3(0.0, 0.02, -4.0), 12033, 0.12, 0.34, 0.17, -24.0, 48.0, 8.0)
+	_add_water_ambience("LakeAmbience", Vector3(19.0, 0.02, 0.0), 12034, 0.075, 0.18, 0.12, -28.0, 34.0, 7.0)
 
 func _add_water_ambience(
 	node_name: String,
