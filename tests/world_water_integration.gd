@@ -246,10 +246,15 @@ func _run_world_water_test() -> void:
 
 	for region_water in [coastal_water, dryland_water, world.get_node_or_null("NorthernHighlandsWater"), world.get_node_or_null("EasternWetlandsWater"), world.get_node_or_null("SouthernCoastWater")]:
 		for water_node in region_water.get_children():
+			var node_name := String(water_node.name)
+			# Waterfalls and plunge-pool effects intentionally use dedicated
+			# lightweight shaders/materials; Boujie is for river/lake/ocean sheets.
+			if node_name.begins_with("GeneratedWaterfall_") or node_name.begins_with("GeneratedWaterfallFoam_") or node_name.begins_with("GeneratedWaterfallSpray_"):
+				continue
 			var water_mesh := water_node as MeshInstance3D
 			var water_material := water_mesh.material_override as ShaderMaterial if water_mesh != null else null
 			if water_mesh == null or water_mesh.mesh == null or water_mesh.mesh.get_surface_count() == 0 or water_material == null or water_material.shader == null:
-				push_error("WORLD_WATER_LAB_FAILED: generated biome water mesh is missing its Boujie shader.")
+				push_error("WORLD_WATER_LAB_FAILED: generated river, lake or ocean mesh is missing its Boujie shader.")
 				scene_root.queue_free()
 				await process_frame
 				quit(1)
