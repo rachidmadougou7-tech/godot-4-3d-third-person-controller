@@ -159,7 +159,7 @@ static func build_plan(
 				if ocean_seen.has(neighbor_index) or elevations[neighbor_index] > sea_level:
 					continue
 				ocean_seen[neighbor_index] = true
-			ocean_queue.append(neighbor_cell)
+				ocean_queue.append(neighbor_cell)
 
 	# Count unique wet cells: river/lake/ocean regions can overlap at
 	# confluences and coastlines, and must not be double-counted as extra water.
