@@ -68,11 +68,21 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null)
 		return null
 	var material := water_material
 	if material == null:
-		var fallback := StandardMaterial3D.new()
-		fallback.albedo_color = Color(0.06, 0.34, 0.43, 0.78)
-		fallback.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		fallback.roughness = 0.22
-		material = fallback
+		var boujie_base := load("res://addons/boujie_water_shader/prefabs/outset_ocean_material.tres") as ShaderMaterial
+		if boujie_base != null:
+			var boujie_material := boujie_base.duplicate() as ShaderMaterial
+			boujie_material.set_shader_parameter("albedo", Color(0.06, 0.34, 0.43, 0.58))
+			boujie_material.set_shader_parameter("roughness", 0.24)
+			boujie_material.set_shader_parameter("refraction", 0.018)
+			boujie_material.set_shader_parameter("refraction_opacity", 0.22)
+			boujie_material.set_shader_parameter("WaveDirectionsDegrees", PackedFloat32Array([8.0, 32.0, 95.0, 155.0, 220.0]))
+			material = boujie_material
+		else:
+			var fallback := StandardMaterial3D.new()
+			fallback.albedo_color = Color(0.06, 0.34, 0.43, 0.78)
+			fallback.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			fallback.roughness = 0.22
+			material = fallback
 
 	var river_index := 0
 	for path in plan.get("river_paths", []):
