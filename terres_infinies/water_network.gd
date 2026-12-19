@@ -203,7 +203,7 @@ func _build_waterfall() -> void:
 	add_child(waterfall)
 
 	var spray := CPUParticles3D.new()
-	spray.name = "Waterfall spray"
+	spray.name = "WaterfallSprayFX"
 	spray.amount = 28
 	spray.lifetime = 0.85
 	spray.direction = Vector3(0.0, 1.0, 0.0)
@@ -226,7 +226,7 @@ func _build_waterfall() -> void:
 	add_child(spray)
 
 	var plunge_pool := MeshInstance3D.new()
-	plunge_pool.name = "Waterfall plunge pool foam"
+	plunge_pool.name = "WaterfallPlungePoolFoam"
 	var foam_mesh := CylinderMesh.new()
 	foam_mesh.top_radius = 1.75
 	foam_mesh.bottom_radius = 1.75
