@@ -67,6 +67,18 @@ func _run_world_water_test() -> void:
 		await process_frame
 		quit(1)
 		return
+	var coastal_origin: Vector3 = coastal_plan.get("world_origin", Vector3.ZERO)
+	var coastal_size: Vector2 = coastal_plan.get("region_size", Vector2.ZERO)
+	var outside_coastal_sample := WaterRegionBuilder.sample_water(
+		coastal_plan,
+		coastal_origin + Vector3(coastal_size.x + 0.1, 0.0, coastal_size.y * 0.5)
+	)
+	if bool(outside_coastal_sample.get("in_water", false)):
+		push_error("WORLD_WATER_LAB_FAILED: water sampling extends beyond the actual heightmap terrain bounds.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
 
 	var mountain_waterfalls: Array = mountain_plan.get("waterfall_edges", [])
 	var wetland_wet_cells := int(wetland_plan.get("wet_cell_count", 0))
