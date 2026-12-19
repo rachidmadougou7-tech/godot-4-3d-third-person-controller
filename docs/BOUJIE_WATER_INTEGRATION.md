@@ -153,3 +153,9 @@ Latest full validation: commit `46d6296a8007902f20160d39704e379ad9bca4eb` passed
 The GitHub validation workflow runs it headlessly and checks that LOD meshes and
 a ShaderMaterial are created. This is a geometry/resource smoke test, not proof
 of correct rendered appearance or iPhone performance.
+
+### Generated waterfall sheet, foam and spray — latest CI
+
+`WaterRegionBuilder` now assigns `terres_infinies/generated_waterfall.gdshader` to generated highland waterfall sheets. Each generated waterfall also receives a lightweight animated plunge-pool foam plane and a small `CPUParticles3D` spray emitter. These effects intentionally use dedicated materials rather than Boujie: Boujie remains the shader for generated river, lake and ocean water surfaces. The world integration test checks the waterfall shader, one foam node and one spray node per planned waterfall, while separately checking Boujie materials on river/lake/ocean meshes.
+
+Commit `f878960cbff4e4a915bd077f5a0b04677bbcfaa1` passed the full GitHub Actions validation on Godot 4.7.2: Boujie water lab, SimpleTerrain compatibility, player water physics and five-region world integration. The generated world reported 2 CoastalReach river paths, 200 CoastalReach ocean cells, 194 SouthernCoast ocean cells, 40 wetland wet cells versus 4 desert wet cells, and one materialized highland waterfall. These are headless resource/logic checks; rendered waterfall appearance, audible mix and Safari/iPhone XR performance still require device validation.
