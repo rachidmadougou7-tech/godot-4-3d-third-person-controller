@@ -99,6 +99,8 @@ func _build_ocean() -> void:
 	material.set_shader_parameter("WaveAmplitudes", PackedFloat32Array([1.2, 0.9, 0.65, 0.45, 0.3]))
 	material.set_shader_parameter("WaveFrequencies", PackedFloat32Array([0.012, 0.025, 0.045, 0.08, 0.14]))
 	material.set_shader_parameter("WaveSpeeds", PackedFloat32Array([0.9, 0.75, 0.55, 0.4, 0.28]))
+	material.set_shader_parameter("WaveDirectionsDegrees", PackedFloat32Array([0.0, 315.0, 90.0, 150.0, 225.0]))
+	material.set_shader_parameter("FoamWaveDirectionsDegrees", PackedFloat32Array([25.0, 315.0, 77.0, 144.0]))
 	ocean.set("material", material)
 	ocean.set("levels_of_detail", 3)
 	ocean.set("unit_size", 4.0)
@@ -173,11 +175,13 @@ func _make_river_material() -> ShaderMaterial:
 	material.set_shader_parameter("WaveAmplitudes", PackedFloat32Array([0.35, 0.25, 0.18]))
 	material.set_shader_parameter("WaveFrequencies", PackedFloat32Array([0.035, 0.07, 0.13]))
 	material.set_shader_parameter("WaveSpeeds", PackedFloat32Array([0.8, 0.55, 0.35]))
+	material.set_shader_parameter("WaveDirectionsDegrees", PackedFloat32Array([18.0, 28.0, 8.0]))
 	material.set_shader_parameter("FoamWaveCount", 2)
 	material.set_shader_parameter("FoamWaveSteepnesses", PackedFloat32Array([0.025, 0.015]))
 	material.set_shader_parameter("FoamWaveAmplitudes", PackedFloat32Array([0.4, 0.25]))
 	material.set_shader_parameter("FoamWaveFrequencies", PackedFloat32Array([0.035, 0.08]))
 	material.set_shader_parameter("FoamWaveSpeeds", PackedFloat32Array([0.6, 0.4]))
+	material.set_shader_parameter("FoamWaveDirectionsDegrees", PackedFloat32Array([18.0, 32.0]))
 	return material
 
 func _build_waterfall() -> void:
