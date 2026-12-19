@@ -60,14 +60,19 @@ treat a repository discovery as an integration.
   plus one merged Boujie ocean surface for all connected submerged coastal cells.
   The runtime sampler detects generated ocean, lake and river water and returns
   surface height, depth limit, underwater state and river/ocean current.
-- The playable world now includes two 64 m SimpleTerrain regions: CoastalReach
-  and WesternDrylands. Their seeded heightmaps feed the water planner, and both
-  plans register with `WaterNetwork`, which routes player water queries through
-  generated regions before the fixed showcase fallback. The coast has a
-  connected multi-cell sea band; the desert region has no ocean cells.
-- CI checks terrain chunks/collision, generated waterfalls, merged coast mesh,
-  connected-bay versus sealed-basin classification, runtime water sampling and
-  world-level region registration. The world is still a fixed set of test
+- The playable world now includes five 64 m SimpleTerrain regions: CoastalReach,
+  WesternDrylands, NorthernHighlands, EasternWetlands and SouthernCoast. Their
+  seeded heightmaps feed the biome water planner and register with `WaterNetwork`.
+  The two coasts produce connected sea bands, the wetland has more generated wet
+  cells than the desert, and the desert remains 99.6% dry in the seeded CI plan.
+  NorthernHighlands includes a spring-fed stream crossing a designed escarpment.
+- Latest CI reports 2 CoastalReach river paths, 200 connected CoastalReach ocean
+  cells, 194 SouthernCoast ocean cells, 40 EasternWetlands wet cells versus 4 in
+  WesternDrylands, and one materialized highland waterfall. These are deterministic
+  geometry/planner checks, not yet visual or Safari-device performance results.
+- CI checks terrain chunks/collision, generated waterfall geometry, merged coast
+  meshes, connected-bay versus sealed-basin classification, runtime water
+  sampling and world-level registration. The world remains five fixed prototype
   regions, not an infinite streamed biome system.
 - Procedural PCM ambience loops now feed four spatial emitters: ocean, waterfall,
   river and lake. The water lab checks non-empty streams, forward looping and
@@ -115,10 +120,10 @@ treat a repository discovery as an integration.
 ## Remaining work — water gate
 
 1. Keep the current terrain, water geometry, sampler and world-region CI checks green.
-2. Expand the two prototype regions into a streamed region system with stable
+2. Expand the five prototype regions into a streamed region system with stable
    seams, region loading/unloading and cross-region water continuity.
-3. Add more independently seeded biomes and longer hydrology networks, with dry
-   gaps and biome-specific water distribution.
+3. Extend the biome set with savanna, volcanic and additional dry/coastal zones,
+   then lengthen hydrology networks without eliminating dry gaps.
 4. Add real water audio, splash/entry/exit transitions, better shoreline foam,
    underwater terrain detail and polished swim/dive animations.
 5. Validate rendering, touch interaction and frame time in Safari on iPhone XR.
