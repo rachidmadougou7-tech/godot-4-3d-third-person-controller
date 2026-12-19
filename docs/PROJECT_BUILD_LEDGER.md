@@ -51,9 +51,17 @@ treat a repository discovery as an integration.
 - Deterministic biome water profiles exist for tropical forest, wetland, savanna,
   arid, desert, mountain, coastal and volcanic regions.
 - The water distribution planner traces downhill flow and returns river paths,
-  local lake candidates, waterfall edges, coastal ocean-edge cells and dry-land
-  ratio. Coverage now counts unique wet cells so river/lake/coast overlaps are
-  not double-counted.
+  local lake candidates, waterfall edges, coastal ocean-edge cells, connected
+  ocean cells and dry-land ratio. Coastal ocean cells are flood-filled inward
+  from the region boundary, so connected bays become sea while enclosed inland
+  basins remain separate. Coverage counts unique wet cells across overlapping
+  river/lake/coast features.
+- `WaterRegionBuilder` materializes planned river, lake and waterfall meshes,
+  plus one coastal ocean surface tile per connected submerged cell. A
+  deterministic coastal-heightmap regression checks the full coastline mesh
+  output, and a synthetic flood-fill regression excludes sealed inland basins.
+  This is generated regional geometry, not yet connected to the main streamed
+  world.
 - `WaterRegionBuilder` now materializes planned river, lake and waterfall meshes
   plus one coastal ocean surface tile for each valid ocean-edge cell. The
   heightmap-to-plan bridge preserves the configured sea level; a deterministic
