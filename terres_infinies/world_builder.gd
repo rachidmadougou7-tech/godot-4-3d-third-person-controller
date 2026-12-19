@@ -612,13 +612,18 @@ func _add_biome_trail(region_center: Vector3, heightmap: Texture2D, biome: Strin
 		return
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var main_curve := float(seed_value % 97) * 0.08
-	var junction_a := Vector2(-7.0, -5.0 + sin(0.38 * TAU * 1.35 + main_curve) * 3.2)
-	var junction_b := Vector2(10.0, 7.5 + sin(0.68 * TAU * 1.35 + main_curve) * 3.2)
+	var main_phase := 1.35 + float(seed_value % 97) * 0.08
+	var main_start := Vector2(-27.0, -21.0)
+	var main_finish := Vector2(27.0, 21.0)
+	var main_side := Vector2(-42.0, 54.0).normalized()
+	# Compute branch origins from the exact trunk curve so the three paths
+	# physically meet instead of merely appearing close in the landscape.
+	var junction_a := main_start.lerp(main_finish, 0.38) + main_side * sin(0.38 * TAU * 1.35 + main_phase) * 3.2
+	var junction_b := main_start.lerp(main_finish, 0.68) + main_side * sin(0.68 * TAU * 1.35 + main_phase) * 3.2
 	# One traversable trunk and two connected spurs create a small route
 	# network instead of a single decorative line across each biome.
 	var routes: Array[Dictionary] = [
-		{"start": Vector2(-27.0, -21.0), "finish": Vector2(27.0, 21.0), "curve": 3.2, "width": 0.72, "segments": 80, "phase": 1.35},
+		{"start": main_start, "finish": main_finish, "curve": 3.2, "width": 0.72, "segments": 80, "phase": main_phase},
 		{"start": junction_a, "finish": Vector2(-27.0, 18.0), "curve": -2.4, "width": 0.54, "segments": 42, "phase": 1.0},
 		{"start": junction_b, "finish": Vector2(27.0, -18.0), "curve": 2.8, "width": 0.52, "segments": 42, "phase": 1.0}
 	]
