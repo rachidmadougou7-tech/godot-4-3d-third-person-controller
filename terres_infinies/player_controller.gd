@@ -5,7 +5,7 @@ const WALK_SPEED := 5.2
 const RUN_SPEED := 8.0
 const JUMP_IMPULSE := 8.6
 const GRAVITY := 22.0
-const WATER_LEVEL := 0.72
+const WATER_LEVEL := 0.02
 
 var world_ref
 var state: MoveState = MoveState.GROUNDED
