@@ -81,7 +81,14 @@ func _run_world_water_test() -> void:
 		await process_frame
 		quit(1)
 		return
-	var last_ocean_cell: Vector2i = coastal_plan.get("ocean_cells", [])[coastal_plan.get("ocean_cells", []).size() - 1]
+	var coastal_ocean_cells_for_boundary: Array = coastal_plan.get("ocean_cells", [])
+	if coastal_ocean_cells_for_boundary.is_empty():
+		push_error("WORLD_WATER_LAB_FAILED: coastal ocean edge cells are missing.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	var last_ocean_cell: Vector2i = coastal_ocean_cells_for_boundary[coastal_ocean_cells_for_boundary.size() - 1]
 	var last_ocean_sample := WaterRegionBuilder.sample_water(
 		coastal_plan,
 		coastal_origin + Vector3((float(last_ocean_cell.x) + 0.5) * grid_cell_size, float(coastal_plan.get("sea_level", -0.35)) + 0.04, (float(last_ocean_cell.y) + 0.5) * grid_cell_size)
