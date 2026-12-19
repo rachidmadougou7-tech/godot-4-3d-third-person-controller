@@ -49,3 +49,35 @@ static func make_loop(
 	stream.loop_begin = 0
 	stream.loop_end = sample_count
 	return stream
+
+
+static func make_splash(seed_value: int, strength: float = 0.32, duration: float = 0.48, sample_rate: int = 22050) -> AudioStreamWAV:
+	var sample_count := int(duration * float(sample_rate))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var samples := PackedFloat32Array()
+	samples.resize(sample_count)
+	var filtered_noise := 0.0
+	for i in range(sample_count):
+		var time := float(i) / float(sample_rate)
+		var envelope := exp(-time * 8.5)
+		var noise := rng.randf_range(-1.0, 1.0)
+		filtered_noise = lerpf(filtered_noise, noise, 0.42)
+		var splash_tone := sin(TAU * (92.0 - 48.0 * time) * time) * 0.18
+		var ripple_tone := sin(TAU * 214.0 * time) * 0.07
+		samples[i] = clampf((filtered_noise * 0.62 + splash_tone + ripple_tone) * envelope * strength, -0.9, 0.9)
+
+	var bytes := PackedByteArray()
+	bytes.resize(sample_count * 2)
+	for i in range(sample_count):
+		var pcm := int(round(samples[i] * 32767.0))
+		bytes[i * 2] = pcm & 0xff
+		bytes[i * 2 + 1] = (pcm >> 8) & 0xff
+
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = bytes
+	stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return stream
