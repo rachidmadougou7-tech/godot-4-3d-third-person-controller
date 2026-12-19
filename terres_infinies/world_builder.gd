@@ -89,7 +89,7 @@ func _build_forest() -> void:
 			continue
 		var scale := rng.randf_range(0.72, 1.42)
 		if inherited_tree != null and i % 3 == 0:
-			var tree_instance := inherited_tree.instantiate()
+			var tree_instance := inherited_tree.instantiate() as Node3D
 			tree_instance.position = Vector3(x, 0.0, z)
 			tree_instance.scale = Vector3.ONE * scale
 			add_child(tree_instance)
@@ -97,7 +97,7 @@ func _build_forest() -> void:
 			_add_tree(Vector3(x, 0.0, z), scale, rng)
 	if inherited_grass != null:
 		for i in range(26):
-			var grass_instance := inherited_grass.instantiate()
+			var grass_instance := inherited_grass.instantiate() as Node3D
 			grass_instance.position = Vector3(rng.randf_range(-42.0, 9.0), 0.02, rng.randf_range(-42.0, 42.0))
 			grass_instance.scale = Vector3.ONE * rng.randf_range(0.65, 1.15)
 			add_child(grass_instance)
