@@ -53,7 +53,7 @@ static func plan_from_heightmap(
 	plan["elevations"] = elevations
 	return plan
 
-static func build_water_nodes(plan: Dictionary, water_material: Material = null) -> Node3D:
+static func build_water_nodes(plan: Dictionary, water_material: Material = null, include_ocean_surface: bool = true) -> Node3D:
 	if not bool(plan.get("valid", false)):
 		return null
 	var container := Node3D.new()
@@ -126,7 +126,7 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null)
 	# Merge coastal edge cells into one mesh instead of creating hundreds
 	# of separate plane nodes along a large shoreline.
 	var ocean_edge_cells: Array = plan.get("ocean_cells", plan.get("ocean_edge_cells", []))
-	if not ocean_edge_cells.is_empty():
+	if include_ocean_surface and not ocean_edge_cells.is_empty():
 		var ocean := MeshInstance3D.new()
 		ocean.name = "GeneratedCoastalOceanSurface"
 		ocean.mesh = _create_ocean_edge_mesh(ocean_edge_cells, width, int(plan.get("grid_depth", 0)), cell_size, float(plan.get("sea_level", -0.35)) + 0.04 - origin.y)
