@@ -69,6 +69,14 @@ func _ready() -> void:
 		push_error("BOUJIE_WATER_LAB_FAILED: animated plunge-pool foam shader is missing.")
 		get_tree().quit(1)
 		return
+	for bed_name in ["LakebedTerrain", "OceanbedTerrain"]:
+		var bed := water_network.get_node_or_null(bed_name) as MeshInstance3D
+		var bed_body := bed.get_node_or_null(bed_name + "Collision") as StaticBody3D if bed != null else null
+		var bed_collision := bed_body.get_node_or_null("CollisionShape3D") as CollisionShape3D if bed_body != null else null
+		if bed == null or bed.mesh == null or bed.mesh.get_faces().is_empty() or bed_collision == null or bed_collision.shape == null:
+			push_error("BOUJIE_WATER_LAB_FAILED: underwater terrain mesh or collision is missing: " + bed_name)
+			get_tree().quit(1)
+			return
 	for ambience_name in ["OceanAmbience", "WaterfallAmbience", "RiverAmbience", "LakeAmbience"]:
 		var ambience := water_network.get_node_or_null(ambience_name) as AudioStreamPlayer3D
 		var ambience_stream := ambience.stream as AudioStreamWAV if ambience != null else null
