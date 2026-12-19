@@ -199,7 +199,14 @@ func _build_biome_region(
 func _create_biome_albedo_texture(biome: StringName, seed_value: int) -> ImageTexture:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + 700
-	var base_color := Color(0.17, 0.29, 0.15) if biome == &"coastal" else Color(0.55, 0.42, 0.27)
+	var base_color := Color(0.17, 0.29, 0.15)
+	match String(biome):
+		"desert":
+			base_color = Color(0.55, 0.42, 0.27)
+		"wetland":
+			base_color = Color(0.23, 0.31, 0.22)
+		"mountain":
+			base_color = Color(0.39, 0.40, 0.37)
 	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	for y in range(32):
 		for x in range(32):
@@ -237,9 +244,13 @@ func _add_biome_scatter(heightmap: Texture2D, region_center: Vector3, biome: Str
 				_add_tree(world_position, rng.randf_range(0.55, 0.95), rng)
 			else:
 				_add_bush(world_position, rng.randf_range(0.65, 1.1))
+		elif biome == &"wetland":
+			if normalized_height > 0.24:
+				_add_bush(world_position, rng.randf_range(0.55, 0.95))
 		else:
 			var size := Vector3(rng.randf_range(1.0, 2.6), rng.randf_range(0.7, 1.7), rng.randf_range(1.0, 2.4))
-			_add_rock("Dryland outcrop", world_position, size, _mat(Color(0.49, 0.39, 0.27)))
+			var rock_color := Color(0.39, 0.40, 0.38) if biome == &"mountain" else Color(0.49, 0.39, 0.27)
+			_add_rock("Biome outcrop", world_position, size, _mat(rock_color))
 
 
 func _build_forest() -> void:
