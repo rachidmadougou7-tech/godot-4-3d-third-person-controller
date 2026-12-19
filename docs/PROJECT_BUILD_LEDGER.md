@@ -65,6 +65,8 @@ treat a repository discovery as an integration.
   `4d4f3354edc965c42505d302e515def18c017a8a`.
 - Distinct swim, dive and climb limb cycles passed the water-lab animation
   assertions on commit `d727644a85df8b80d0689724737fd9c33384e219`.
+- Separate uneven lakebed and ocean-floor meshes with concave collision passed
+  the water lab on commit `d2de57627d3639666395381b9deeca030e4b7c17`.
 
 ### Latest validation checkpoint
 
