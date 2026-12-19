@@ -72,8 +72,8 @@ two lake candidates for the seeded tropical-forest plan; `WaterRegionBuilder`
 turns those into five non-empty water mesh nodes. The same heightmap is also
 planned as desert and wetland, and the regression test confirms the desert
 retains a higher dry-land ratio than the wetland. This validates the data-to-mesh
-pipeline in a test region; the main world still needs region streaming and
-terrain-aligned integration.
+pipeline used by two playable prototype regions; the main world still needs
+region streaming and additional biome coverage.
 
 
 The CC0 SimpleTerrain runtime core has been staged under
@@ -84,15 +84,15 @@ passed under the project's Godot 4.7.2 / GL Compatibility setup. The new
 biome-aware `WaterDistributionPlanner` plan. The CI lab verifies that the
 terrain chunks, collision and heightmap-to-water-plan pipeline all work.
 
-This is a tested bridge, not yet the production world generator: SimpleTerrain
-is not an infinite region streamer, and generated regional water geometry is not
-yet connected to the main playable map or the player's generated-region water
-sampler. The builder materializes river paths, lake candidates and waterfall
-edges as mesh nodes. Coastal water is flood-filled inward from the region edge,
-then merged into one ocean surface mesh using the Boujie water material.
-Enclosed inland low basins are excluded from the open ocean. Deterministic CI
-checks cover merged coastal mesh coverage, waterfall geometry and
-connected-versus-enclosed ocean classification.
+This is now connected to the playable map as a two-region prototype, not yet
+as the final streamed world. `CoastalReach` and `WesternDrylands` each use a
+64 m SimpleTerrain heightmap and register their biome water plan with
+`WaterNetwork`. Generated player sampling now returns ocean/lake/river state,
+surface height, depth limit and current. Coastal cells are flood-filled from the
+region boundary and merged into one Boujie ocean surface; sealed inland basins
+are excluded. CI checks both region creation, registration and generated-ocean
+sampling. Infinite region streaming, seamless region transitions and broader
+biome coverage remain outstanding.
 
 ## Biome-aware distribution planner
 
