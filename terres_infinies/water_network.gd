@@ -34,7 +34,7 @@ func sample_water(position: Vector3) -> Dictionary:
 			"surface_height": LAKE_SURFACE,
 			"depth_limit": LAKE_DEPTH_LIMIT,
 			"current": Vector3.ZERO,
-			"underwater": position.y < LAKE_SURFACE - 0.15
+			"underwater": position.y < LAKE_SURFACE - 1.2
 		}
 
 	var nearest_distance := INF
@@ -58,7 +58,7 @@ func sample_water(position: Vector3) -> Dictionary:
 			"surface_height": RIVER_SURFACE,
 			"depth_limit": RIVER_DEPTH_LIMIT,
 			"current": flow_direction * 1.35,
-			"underwater": position.y < RIVER_SURFACE - 0.15
+			"underwater": position.y < RIVER_SURFACE - 1.2
 		}
 
 	if position.z >= OCEAN_START_Z and position.y <= OCEAN_SURFACE + 0.35:
@@ -68,7 +68,7 @@ func sample_water(position: Vector3) -> Dictionary:
 			"surface_height": OCEAN_SURFACE,
 			"depth_limit": OCEAN_DEPTH_LIMIT,
 			"current": Vector3(0.28, 0.0, 0.12),
-			"underwater": position.y < OCEAN_SURFACE - 0.15
+			"underwater": position.y < OCEAN_SURFACE - 1.2
 		}
 
 	return {"in_water": false, "kind": "none", "current": Vector3.ZERO}

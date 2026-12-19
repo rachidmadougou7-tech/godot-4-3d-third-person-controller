@@ -25,12 +25,29 @@ var _touch_look := false
 var _water_surface_height := WATER_LEVEL
 var _water_depth_limit := -2.55
 var _water_current := Vector3.ZERO
+var _underwater_overlay: ColorRect
 
 func _ready() -> void:
 	_make_input_actions()
 	_build_collision()
 	_build_avatar()
 	_build_camera()
+	_build_underwater_overlay()
+
+
+func _build_underwater_overlay() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	var overlay := ColorRect.new()
+	overlay.name = "UnderwaterTint"
+	overlay.color = Color(0.015, 0.13, 0.22, 0.32)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.visible = false
+	layer.add_child(overlay)
+	add_child(layer)
+	_underwater_overlay = overlay
+
 
 func _physics_process(delta: float) -> void:
 	_time += delta
@@ -42,6 +59,8 @@ func _physics_process(delta: float) -> void:
 	_water_depth_limit = float(water_sample.get("depth_limit", -2.55))
 	var sampled_current: Variant = water_sample.get("current", Vector3.ZERO)
 	_water_current = sampled_current if sampled_current is Vector3 else Vector3.ZERO
+	if _underwater_overlay != null:
+		_underwater_overlay.visible = bool(water_sample.get("underwater", false))
 	var near_cliff: bool = world_ref != null and world_ref.is_near_cliff(global_position)
 	var move_input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var local_dir := Vector3(move_input.x, 0.0, move_input.y)

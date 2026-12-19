@@ -33,7 +33,9 @@ Boujie's camera-following infinite-ocean mesh. The ocean sits below the land
 surface so it is hidden under terrain and appears beyond the beach. The water
 network samples lake, river and coastal-ocean regions separately and returns
 surface height, depth limit and current vectors. The player controller uses
-those samples for buoyancy, diving depth and current influence. These are
+those samples for buoyancy, diving depth and current influence. A depth threshold
+also toggles a lightweight underwater color overlay; it does not yet include
+underwater audio, volumetric particles, fish or aquatic vegetation. These are
 prototype values for this showcase map, not yet a biome-wide procedural
 distribution system.
 
