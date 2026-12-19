@@ -2,9 +2,9 @@ extends Node3D
 
 const LAKE_CENTER := Vector2(19.0, 0.0)
 const LAKE_HALF_SIZE := Vector2(8.0, 9.0)
-const LAKE_SURFACE := 0.72
+const LAKE_SURFACE := 0.02
 const LAKE_DEPTH_LIMIT := -2.55
-const RIVER_SURFACE := 0.42
+const RIVER_SURFACE := 0.02
 const RIVER_WIDTH := 2.4
 const RIVER_DEPTH_LIMIT := -0.12
 const OCEAN_SURFACE := -0.35
