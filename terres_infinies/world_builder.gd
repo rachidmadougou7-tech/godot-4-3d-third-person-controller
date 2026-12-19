@@ -597,7 +597,7 @@ func _add_biome_trail(region_center: Vector3, heightmap: Texture2D, biome: Strin
 		previous_right = right
 	surface.generate_normals()
 	var trail := MeshInstance3D.new()
-	trail.name = "BiomeTrail_" + str(region_center)
+	trail.name = "BiomeTrail_%d_%d" % [roundi(region_center.x), roundi(region_center.z)]
 	trail.mesh = surface.commit()
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.30, 0.23, 0.15) if biome != &"wetland" else Color(0.24, 0.23, 0.16)
