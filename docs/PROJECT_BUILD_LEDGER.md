@@ -1,0 +1,113 @@
+# Terres Infinies 3D — build ledger
+
+This file is the persistent project handoff. Update it when a fork is inspected,
+a feature is integrated, a test changes status, or a release gate changes. Do not
+treat a repository discovery as an integration.
+
+## Project invariants
+
+- Target: Godot 4.7.2, GL Compatibility renderer, Godot Web export, Safari on iPhone XR.
+- Source of truth: this repository and the active feature branch below.
+- Active work branch: `feature/ocean-boujie-integration`.
+- Production branch: `main`; do not merge or deploy production until the feature
+  slice is complete and the user has tested the preview.
+- Mobile-first controls and performance; avoid GDExtensions, compute-only
+  rendering paths and Forward+-only dependencies unless a Web-compatible fallback
+  is proven.
+- The game is a natural-world exploration adventure. Do not turn it into a city,
+  sci-fi or vehicle game.
+- Keep water balanced by biome and landform: multiple coastal/ocean regions,
+  rivers that may have long dry gaps, rare terrain-appropriate waterfalls, lakes
+  in basins, and broad dry/arid/desert areas. No water everywhere and no single
+  universal ocean/river.
+- Never report a feature as finished based only on source presence. Require
+  runtime checks and, for visual/mobile behaviour, browser/device validation.
+
+## Verified work
+
+### Repository and build
+
+- Godot 4.7.2 headless import, main-scene launch and water lab are run by
+  `.github/workflows/godot-validation.yml`.
+- Preview deployment is separate from production. Production deployment remains
+  blocked pending completion and user preview testing.
+- Current branch includes the explicit touch-control bounds and a focus-loss
+  reset to avoid stuck movement actions.
+- The nested joystick class is named `TerresInfiniesVirtualJoystick` to avoid
+  collision with Godot 4.7.2's native `VirtualJoystick` class.
+
+### Water slice
+
+- Boujie Water Shader addon imported and hooked into the showcase ocean and lake.
+- Showcase water regions: lake, meandering stream, waterfall and southern coast.
+- Water sampling returns water kind, surface height, depth limit, current and
+  underwater state. Player movement consumes these samples for swim/dive logic.
+- Underwater visual effects: animated caustic tint and conditional CPU bubble
+  particles.
+- Underwater ecology prototypes: moving fish path with animated tails, seagrass,
+  submerged rocks and ruins.
+- Waterfall prototype: animated sheet, CPU spray particles and plunge-pool foam.
+- Lake, river and ocean wave directions have separate tuning.
+- Deterministic biome water profiles exist for tropical forest, wetland, savanna,
+  arid, desert, mountain, coastal and volcanic regions.
+- The water distribution planner traces downhill flow and returns river paths,
+  local lake candidates, waterfall edges, coastal ocean-edge cells and dry-land
+  ratio. Coverage now counts unique wet cells so river/lake/coast overlaps are
+  not double-counted.
+
+### Latest validation checkpoint
+
+- Commit `11fb678494ccb6586257e48ca78d48aa3f09b408` passed Godot 4.7.2 import,
+  main-scene headless launch and the water lab, including the biome water-balance
+  regression checks.
+- The combined waterfall/joystick fixes were validated at commit
+  `d235720bf92259b71cad4b82da0fd01613896b31`.
+- The unique-cell water-coverage correction and its matching regression test are
+  newer than that checkpoint; their own CI run must pass before relying on them.
+
+## Fork and addon review ledger
+
+| Candidate | Status | Decision / next action |
+|---|---|---|
+| Boujie Water Shader | Integrated | Keep; optimize and visually validate on Web/iPhone. |
+| Terrain3D | Reviewed | MIT, but C++ GDExtension; do not assume Web export compatibility. Test only if a proven Web build exists. |
+| MapGen by MarcelloMorettoni | Reviewed, not imported | Strong GDScript terrain/hydrology candidate, but repository metadata has no declared license and README targets Forward+; do not copy code/assets without explicit license clarification and renderer compatibility proof. |
+| Procedural Terrain Generator by EmberNoGlow | Reviewed | CC0, GDScript, heightmap-driven and tested on Godot 4.4; candidate for isolated compatibility test, not a complete open-world solution. |
+| Clipmap3D | Reviewed | Compute-shader terrain and Mobile/Forward+ focus; likely incompatible with current Web/GL Compatibility target until proven otherwise. |
+| TCA Weather System | Not yet integrated | Inspect license, Godot version, renderer and Web support before import. |
+| Water Shader / Terrain3D combo | Not yet integrated | Dependency and renderer compatibility must be checked before use. |
+| SimplexTerrain / MapGen alternatives | Not yet integrated | Inspect source, license, memory cost and Web support individually. |
+| Character generation / rigging forks | Not yet integrated | Evaluate export format, animation retargeting, licence and mobile asset budget. |
+| Spatial audio forks | Not yet integrated | Evaluate Web Audio support, licence, CPU cost and fallback behaviour. |
+
+## Remaining work — water gate
+
+1. Pass the newest unique-water-cell planner CI run.
+2. Connect biome plans to actual terrain/region generation; current planner is
+   tested but does not yet populate a streamed world.
+3. Expand beyond the single showcase lake/river/waterfall/coast into multiple
+   independently seeded regions with dry gaps and biome-specific hydrology.
+4. Add real water audio, splash/entry/exit transitions, better shoreline foam,
+   underwater terrain detail and polished swim/dive animations.
+5. Validate rendering, touch interaction and frame time in Safari on iPhone XR.
+6. Only after the water gate is complete, proceed to the next major fork/system.
+
+## Remaining work — full game
+
+- Streamed region/chunk world with connected biomes and landmarks.
+- Main lobby, character selection, equipment, spawn selection and loading flow.
+- Final human player model, rig, animation state machine and traversal animations.
+- Climbing, jumping, falling, swimming, diving and sliding/skiing polish.
+- Inventory, progression, map, minimap, markers and route guidance.
+- Optional combat/weapon systems only where they fit the exploration design.
+- Wildlife, ambience, weather, day/night and spatial audio.
+- Mobile performance profiling, memory budgets, loading and save/resume.
+- Full Web preview QA and release checks.
+
+## Licence gate
+
+The inherited GDQuest project identifies source code as MIT and art assets as
+CC BY-NC-SA 4.0. Those inherited art assets are not cleared for commercial use.
+Maintain attribution/share-alike obligations for non-commercial use, or replace
+them / obtain separate commercial permission before commercial distribution.
+Every newly imported fork must have its own verified licence recorded here.
