@@ -145,6 +145,16 @@ func _ready() -> void:
 	# the water sampler. This guards against the repeated down-impulse bug.
 	var swimmer := preload("res://terres_infinies/player_controller.gd").new() as CharacterBody3D
 	add_child(swimmer)
+	var bubble_fx := swimmer.get_node_or_null("UnderwaterBubbles") as CPUParticles3D
+	if bubble_fx == null:
+		push_error("BOUJIE_WATER_LAB_FAILED: underwater bubble particles are missing.")
+		get_tree().quit(1)
+		return
+	bubble_fx.emitting = true
+	if not bubble_fx.emitting:
+		push_error("BOUJIE_WATER_LAB_FAILED: underwater bubble particles could not be enabled.")
+		get_tree().quit(1)
+		return
 	swimmer.global_position = Vector3(19.0, -4.0, 0.0)
 	swimmer.set("_water_depth_limit", -2.55)
 	swimmer.set("_water_surface_height", 0.02)
