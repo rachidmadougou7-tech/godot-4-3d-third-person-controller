@@ -50,6 +50,7 @@ treat a repository discovery as an integration.
 - Lake, river and ocean wave directions have separate tuning.
 - Deterministic biome water profiles exist for tropical forest, wetland, savanna,
   arid, desert, mountain, coastal and volcanic regions.
+- Generated river channels and lake basins are carved into the actual SimpleTerrain heightmap before terrain chunks and collision are built. The world integration test compares the baked heightmap against the planner's carved elevations and verifies the river surface clears its carved bed.
 - The water distribution planner traces downhill flow and returns river paths,
   local lake candidates, waterfall edges, coastal ocean-edge cells, connected
   ocean cells and dry-land ratio. Coastal ocean cells are flood-filled inward
@@ -89,6 +90,9 @@ treat a repository discovery as an integration.
   the water lab on commit `d2de57627d3639666395381b9deeca030e4b7c17`.
 
 ### Latest validation checkpoint
+
+- Commit `3f7a2352d16407d7d720284d2ea0c6761edef569` passed the full Godot 4.7.2 validation pipeline, including the new carved-riverbed alignment assertion. The run reported 5 biome regions, 2 CoastalReach river paths, 200 connected CoastalReach ocean cells, 194 SouthernCoast ocean cells, 40 EasternWetlands wet cells versus 4 in WesternDrylands, and one materialized highland waterfall.
+- Removed stale external resource UID metadata from the SimpleTerrain normal-map baker scene; the subsequent CI import and runtime checks no longer emit the previous invalid-UID warnings.
 
 - Commit `11fb678494ccb6586257e48ca78d48aa3f09b408` passed Godot 4.7.2 import,
   main-scene headless launch and the water lab, including the biome water-balance
