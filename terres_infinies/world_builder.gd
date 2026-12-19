@@ -229,6 +229,7 @@ func _build_biome_region(
 		add_child(water_nodes)
 	if network != null and network.has_method("register_generated_region"):
 		network.call("register_generated_region", plan)
+	_add_biome_trail(region_center, heightmap, biome, seed_value)
 	_add_biome_scatter(heightmap, region_center, biome, seed_value)
 
 
@@ -559,3 +560,48 @@ func get_water_sample(pos: Vector3) -> Dictionary:
 			"underwater": pos.y < -1.18
 		}
 	return {"in_water": false, "kind": "none", "current": Vector3.ZERO}
+
+
+func _add_biome_trail(region_center: Vector3, heightmap: Texture2D, biome: StringName, seed_value: int) -> void:
+	var image := heightmap.get_image()
+	if image == null or image.is_empty():
+		return
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segments := 80
+	var half_width := 0.72 if biome != &"mountain" else 0.62
+	var previous_left := Vector3.ZERO
+	var previous_right := Vector3.ZERO
+	for i in range(segments + 1):
+		var t := float(i) / float(segments)
+		var center_x := lerpf(-27.0, 27.0, t)
+		var center_z := lerpf(-21.0, 21.0, t) + sin(t * TAU * 1.35 + float(seed_value % 97) * 0.08) * 3.2
+		var tangent := Vector2(54.0, 42.0 + cos(t * TAU * 1.35 + float(seed_value % 97) * 0.08) * 3.2 * TAU * 1.35)
+		var side := Vector2(-tangent.y, tangent.x).normalized()
+		var left_x := clampi(roundi((center_x + side.x * half_width + 32.0) * 2.0), 0, 128)
+		var left_z := clampi(roundi((center_z + side.y * half_width + 32.0) * 2.0), 0, 128)
+		var right_x := clampi(roundi((center_x - side.x * half_width + 32.0) * 2.0), 0, 128)
+		var right_z := clampi(roundi((center_z - side.y * half_width + 32.0) * 2.0), 0, 128)
+		var left_height := image.get_pixel(left_x, left_z).r * 14.0 + 0.055
+		var right_height := image.get_pixel(right_x, right_z).r * 14.0 + 0.055
+		var left := Vector3(center_x + side.x * half_width, left_height, center_z + side.y * half_width)
+		var right := Vector3(center_x - side.x * half_width, right_height, center_z - side.y * half_width)
+		if i > 0:
+			surface.add_vertex(previous_left)
+			surface.add_vertex(previous_right)
+			surface.add_vertex(left)
+			surface.add_vertex(previous_right)
+			surface.add_vertex(right)
+			surface.add_vertex(left)
+		previous_left = left
+		previous_right = right
+	var trail := MeshInstance3D.new()
+	trail.name = "BiomeTrail_" + String(region_center)
+	trail.mesh = surface.commit()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.30, 0.23, 0.15) if biome != &"wetland" else Color(0.24, 0.23, 0.16)
+	material.roughness = 1.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	trail.material_override = material
+	trail.position = region_center
+	add_child(trail)
