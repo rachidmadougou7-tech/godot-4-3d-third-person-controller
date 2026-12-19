@@ -27,6 +27,85 @@ func _ready() -> void:
 	_build_waterfall()
 	_build_underwater_ecology()
 	_build_water_audio()
+	_build_underwater_terrain()
+
+func _build_underwater_terrain() -> void:
+	_build_bed_mesh("LakebedTerrain", Vector3(19.0, 0.0, 0.0), Vector2(42.0, 30.0), 1.1, 1.8, 0.34, 12041, 24)
+	_build_bed_mesh("OceanbedTerrain", Vector3(0.0, 0.0, 70.0), Vector2(190.0, 64.0), 4.0, 1.6, 0.72, 12042, 32)
+
+func _build_bed_mesh(
+	node_name: String,
+	center: Vector3,
+	terrain_size: Vector2,
+	edge_depth: float,
+	center_depth: float,
+	relief: float,
+	seed_value: int,
+	resolution: int
+) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.frequency = 0.055
+	noise.fractal_octaves = 3
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in range(resolution):
+		for x in range(resolution):
+			var u0 := float(x) / float(resolution)
+			var u1 := float(x + 1) / float(resolution)
+			var v0 := float(z) / float(resolution)
+			var v1 := float(z + 1) / float(resolution)
+			var p00 := _bed_vertex(noise, u0, v0, terrain_size, edge_depth, center_depth, relief)
+			var p10 := _bed_vertex(noise, u1, v0, terrain_size, edge_depth, center_depth, relief)
+			var p01 := _bed_vertex(noise, u0, v1, terrain_size, edge_depth, center_depth, relief)
+			var p11 := _bed_vertex(noise, u1, v1, terrain_size, edge_depth, center_depth, relief)
+			_add_bed_triangle(surface, p00, p01, p10)
+			_add_bed_triangle(surface, p10, p01, p11)
+	surface.generate_normals()
+	var mesh := surface.commit()
+	var bed := MeshInstance3D.new()
+	bed.name = node_name
+	bed.mesh = mesh
+	bed.position = center
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.12, 0.20, 0.18, 1.0) if node_name == "LakebedTerrain" else Color(0.055, 0.12, 0.15, 1.0)
+	material.roughness = 0.96
+	material.vertex_color_use_as_albedo = true
+	bed.material_override = material
+	add_child(bed)
+
+	var body := StaticBody3D.new()
+	body.name = node_name + "Collision"
+	var collision := CollisionShape3D.new()
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(mesh.get_faces())
+	collision.shape = shape
+	body.add_child(collision)
+	bed.add_child(body)
+
+func _bed_vertex(
+	noise: FastNoiseLite,
+	u: float,
+	v: float,
+	terrain_size: Vector2,
+	edge_depth: float,
+	center_depth: float,
+	relief: float
+) -> Dictionary:
+	var x := (u - 0.5) * terrain_size.x
+	var z := (v - 0.5) * terrain_size.y
+	var basin := sin(PI * u) * sin(PI * v)
+	var elevation := -edge_depth - basin * center_depth + noise.get_noise_2d(x, z) * relief
+	var sediment := clampf(0.28 + basin * 0.34 + noise.get_noise_2d(x + 91.0, z - 37.0) * 0.12, 0.0, 1.0)
+	var color := Color(0.055 + sediment * 0.10, 0.12 + sediment * 0.12, 0.13 + sediment * 0.08, 1.0)
+	return {"position": Vector3(x, elevation, z), "uv": Vector2(u, v), "color": color}
+
+func _add_bed_triangle(surface: SurfaceTool, a: Dictionary, b: Dictionary, c: Dictionary) -> void:
+	for vertex in [a, b, c]:
+		surface.set_uv(vertex["uv"])
+		surface.set_color(vertex["color"])
+		surface.add_vertex(vertex["position"])
 
 func _build_water_audio() -> void:
 	_add_water_ambience("OceanAmbience", Vector3(0.0, -0.2, 54.0), 12031, 0.035, 0.22, 0.24, -25.0, 220.0, 18.0)
