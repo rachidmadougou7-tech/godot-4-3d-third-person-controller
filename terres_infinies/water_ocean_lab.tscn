@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://terres_infinies/water_ocean_lab.gd" id="1_lab"]
+[ext_resource type="Script" path="res://addons/boujie_water_shader/types/ocean.gd" id="2_ocean"]
+[ext_resource type="Material" path="res://addons/boujie_water_shader/prefabs/outset_ocean_material.tres" id="3_water"]
+[ext_resource type="Script" path="res://addons/boujie_water_shader/types/camera_follower_3d.gd" id="4_follow"]
+
+[node name="BoujieWaterLab" type="Node3D"]
+script = ExtResource("1_lab")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 18, 32)
+current = true
+far = 1200.0
+
+[node name="Ocean" type="Node3D" parent="."]
+script = ExtResource("2_ocean")
+material = ExtResource("3_water")
+levels_of_detail = 3
+unit_size = 2.0
+far_edge = 1200.0
+
+[node name="CameraFollower3D" type="Node3D" parent="Ocean"]
+script = ExtResource("4_follow")
+target_path = NodePath("..")
+snap = true
+snap_unit = 16.0

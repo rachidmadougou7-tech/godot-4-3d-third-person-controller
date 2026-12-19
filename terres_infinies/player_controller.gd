@@ -5,7 +5,7 @@ const WALK_SPEED := 5.2
 const RUN_SPEED := 8.0
 const JUMP_IMPULSE := 8.6
 const GRAVITY := 22.0
-const WATER_LEVEL := 0.72
+const WATER_LEVEL := 0.02
 
 var world_ref
 var state: MoveState = MoveState.GROUNDED
@@ -22,17 +22,107 @@ var _right_arm: MeshInstance3D
 var _left_leg: MeshInstance3D
 var _right_leg: MeshInstance3D
 var _touch_look := false
+var _water_surface_height := WATER_LEVEL
+var _water_depth_limit := -2.55
+var _water_current := Vector3.ZERO
+var _underwater_overlay: ColorRect
+var _underwater_bubbles: CPUParticles3D
 
 func _ready() -> void:
 	_make_input_actions()
 	_build_collision()
 	_build_avatar()
 	_build_camera()
+	_build_underwater_overlay()
+	_build_underwater_bubbles()
+	_build_water_feedback_audio()
+
+
+func _build_underwater_overlay() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	var overlay := ColorRect.new()
+	overlay.name = "UnderwaterTint"
+	overlay.color = Color(0.015, 0.13, 0.22, 0.32)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.visible = false
+	var caustics := ShaderMaterial.new()
+	caustics.shader = load("res://terres_infinies/underwater_caustics.gdshader")
+	caustics.set_shader_parameter("water_tint", Color(0.015, 0.13, 0.22, 1.0))
+	caustics.set_shader_parameter("opacity", 0.30)
+	caustics.set_shader_parameter("caustic_strength", 0.085)
+	overlay.material = caustics
+	layer.add_child(overlay)
+	add_child(layer)
+	_underwater_overlay = overlay
+
+
+
+func _build_underwater_bubbles() -> void:
+	var bubbles := CPUParticles3D.new()
+	bubbles.name = "UnderwaterBubbles"
+	bubbles.amount = 14
+	bubbles.lifetime = 1.35
+	bubbles.emitting = false
+	bubbles.direction = Vector3.UP
+	bubbles.spread = 22.0
+	bubbles.gravity = Vector3(0.0, 0.75, 0.0)
+	bubbles.initial_velocity_min = 0.35
+	bubbles.initial_velocity_max = 0.95
+	bubbles.scale_amount_min = 0.45
+	bubbles.scale_amount_max = 1.0
+	bubbles.position = Vector3(0.0, 1.0, 0.0)
+	var bubble_mesh := SphereMesh.new()
+	bubble_mesh.radius = 0.025
+	bubble_mesh.height = 0.05
+	var bubble_material := StandardMaterial3D.new()
+	bubble_material.albedo_color = Color(0.58, 0.86, 0.91, 0.48)
+	bubble_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bubble_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bubble_mesh.material = bubble_material
+	bubbles.mesh = bubble_mesh
+	add_child(bubbles)
+	_underwater_bubbles = bubbles
+
+
+func _build_water_feedback_audio() -> void:
+	var entry_audio := AudioStreamPlayer3D.new()
+	entry_audio.name = "WaterEntrySplash"
+	entry_audio.stream = preload("res://terres_infinies/water_ambience.gd").make_splash(21001, 0.34)
+	entry_audio.volume_db = -7.0
+	entry_audio.max_distance = 24.0
+	entry_audio.unit_size = 5.0
+	add_child(entry_audio)
+
+	var dive_audio := AudioStreamPlayer3D.new()
+	dive_audio.name = "WaterDiveSound"
+	dive_audio.stream = preload("res://terres_infinies/water_ambience.gd").make_splash(21002, 0.15, 0.62)
+	dive_audio.volume_db = -10.0
+	dive_audio.max_distance = 20.0
+	dive_audio.unit_size = 4.0
+	add_child(dive_audio)
+
 
 func _physics_process(delta: float) -> void:
+	var previous_state := state
 	_time += delta
-	var in_water: bool = world_ref != null and world_ref.is_in_lake(global_position)
-	var near_cliff: bool = world_ref != null and world_ref.is_near_cliff(global_position)
+	var water_sample: Dictionary = {}
+	if world_ref != null and world_ref.has_method("get_water_sample"):
+		water_sample = world_ref.get_water_sample(global_position)
+	var in_water := bool(water_sample.get("in_water", false))
+	_water_surface_height = float(water_sample.get("surface_height", WATER_LEVEL))
+	_water_depth_limit = float(water_sample.get("depth_limit", -2.55))
+	var sampled_current: Variant = water_sample.get("current", Vector3.ZERO)
+	_water_current = sampled_current if sampled_current is Vector3 else Vector3.ZERO
+	var underwater_now := bool(water_sample.get("underwater", false))
+	if _underwater_overlay != null:
+		_underwater_overlay.visible = underwater_now
+	if _underwater_bubbles != null:
+		_underwater_bubbles.emitting = underwater_now
+	var near_cliff := false
+	if world_ref != null and world_ref.has_method("is_near_cliff"):
+		near_cliff = world_ref.is_near_cliff(global_position)
 	var move_input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var local_dir := Vector3(move_input.x, 0.0, move_input.y)
 	var direction := local_dir.rotated(Vector3.UP, camera_yaw)
@@ -47,6 +137,15 @@ func _physics_process(delta: float) -> void:
 			state = MoveState.SWIMMING
 	elif state == MoveState.SWIMMING or state == MoveState.DIVING:
 		state = MoveState.AIRBORNE
+
+	if (state == MoveState.SWIMMING or state == MoveState.DIVING) and previous_state != MoveState.SWIMMING and previous_state != MoveState.DIVING:
+		var entry_audio := get_node_or_null("WaterEntrySplash") as AudioStreamPlayer3D
+		if entry_audio != null:
+			entry_audio.play()
+	elif state == MoveState.DIVING and previous_state == MoveState.SWIMMING:
+		var dive_audio := get_node_or_null("WaterDiveSound") as AudioStreamPlayer3D
+		if dive_audio != null:
+			dive_audio.play()
 
 	if near_cliff and Input.is_action_pressed("climb"):
 		state = MoveState.CLIMBING
@@ -126,20 +225,34 @@ func _climb_move(direction: Vector3, delta: float) -> void:
 
 func _swim_move(direction: Vector3, delta: float, diving: bool) -> void:
 	var target_speed := 3.5
-	velocity.x = move_toward(velocity.x, direction.x * target_speed, 7.0 * delta)
-	velocity.z = move_toward(velocity.z, direction.z * target_speed, 7.0 * delta)
-	var vertical := 0.0
-	if Input.is_action_pressed("jump"):
-		vertical += 1.0
+	var current_velocity := Vector3(_water_current.x, 0.0, _water_current.z)
+	var target_horizontal := direction * target_speed + current_velocity
+	velocity.x = move_toward(velocity.x, target_horizontal.x, 7.0 * delta)
+	velocity.z = move_toward(velocity.z, target_horizontal.z, 7.0 * delta)
+
 	if diving:
-		vertical -= 1.0
-	velocity.y = move_toward(velocity.y, vertical * 2.4, 5.0 * delta)
-	if not diving:
-		velocity.y = maxf(velocity.y, -0.25)
-		global_position.y = minf(global_position.y, WATER_LEVEL + 0.15)
+		# Clamp the body to the sampled seabed/lakebed limit. Without positional
+		# clamping, the next physics tick reapplies downward speed and produces
+		# the visible lift/drop oscillation at the bottom.
+		if global_position.y <= _water_depth_limit + 0.04 and not Input.is_action_pressed("jump"):
+			global_position.y = _water_depth_limit + 0.04
+			velocity.y = 0.0
+		else:
+			velocity.y = move_toward(velocity.y, -3.2, 4.5 * delta)
+		if Input.is_action_pressed("jump"):
+			velocity.y = move_toward(velocity.y, 1.8, 6.0 * delta)
+			if global_position.y < _water_depth_limit + 0.04:
+				global_position.y = _water_depth_limit + 0.04
 	else:
-		global_position.y = maxf(global_position.y, -2.5)
-	_visual.rotation.x = lerpf(_visual.rotation.x, -0.12 if diving else 0.0, 4.0 * delta)
+		var surface_target := _water_surface_height - 0.85
+		var buoyancy := (surface_target - global_position.y) * 7.0 - velocity.y * 2.4
+		velocity.y = clampf(velocity.y + buoyancy * delta, -1.8, 2.0)
+		if Input.is_action_pressed("jump"):
+			velocity.y = maxf(velocity.y, 1.5)
+		if global_position.y < _water_depth_limit:
+			global_position.y = _water_depth_limit
+
+	_visual.rotation.x = lerpf(_visual.rotation.x, -0.38 if diving else 0.0, 4.0 * delta)
 
 func _build_collision() -> void:
 	var shape_node := CollisionShape3D.new()
@@ -200,12 +313,38 @@ func _animate_avatar(direction: Vector3) -> void:
 	_right_arm.rotation.x = -swing
 	_left_leg.rotation.x = -swing
 	_right_leg.rotation.x = swing
-	if state == MoveState.FREEFALL:
+
+	if state == MoveState.SWIMMING:
+		var swim_cycle := _time * 7.2
+		_left_arm.rotation.x = sin(swim_cycle) * 0.62
+		_right_arm.rotation.x = sin(swim_cycle + PI) * 0.62
+		_left_leg.rotation.x = sin(swim_cycle + PI * 0.5) * 0.28
+		_right_leg.rotation.x = sin(swim_cycle - PI * 0.5) * 0.28
+		_left_arm.rotation.z = 0.18
+		_right_arm.rotation.z = -0.18
+	elif state == MoveState.DIVING:
+		var dive_cycle := sin(_time * 5.2) * 0.09
+		_left_arm.rotation.x = -0.34 + dive_cycle
+		_right_arm.rotation.x = -0.34 - dive_cycle
+		_left_leg.rotation.x = sin(_time * 5.2 + PI) * 0.16
+		_right_leg.rotation.x = sin(_time * 5.2) * 0.16
+		_left_arm.rotation.z = 0.34
+		_right_arm.rotation.z = -0.34
+	elif state == MoveState.CLIMBING:
+		var climb_cycle := sin(_time * 5.5) * 0.52
+		_left_arm.rotation.x = climb_cycle
+		_right_arm.rotation.x = -climb_cycle
+		_left_leg.rotation.x = -climb_cycle * 0.7
+		_right_leg.rotation.x = climb_cycle * 0.7
+		_left_arm.rotation.z = 0.08
+		_right_arm.rotation.z = -0.08
+	elif state == MoveState.FREEFALL:
 		_left_arm.rotation.z = 0.95
 		_right_arm.rotation.z = -0.95
 	else:
 		_left_arm.rotation.z = lerpf(_left_arm.rotation.z, 0.08, 5.0 * get_physics_process_delta_time())
 		_right_arm.rotation.z = lerpf(_right_arm.rotation.z, -0.08, 5.0 * get_physics_process_delta_time())
+
 	_visual.scale.y = lerpf(_visual.scale.y, 1.0, 8.0 * get_physics_process_delta_time())
 	if Vector2(direction.x, direction.z).length() > 0.1 and state != MoveState.SWIMMING and state != MoveState.DIVING:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), 8.0 * get_physics_process_delta_time())
