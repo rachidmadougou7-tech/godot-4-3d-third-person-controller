@@ -37,26 +37,58 @@ func _run_world_water_test() -> void:
 		return
 
 	var plans: Array = network.get("generated_region_plans")
-	if plans.size() != 2:
-		push_error("WORLD_WATER_LAB_FAILED: WaterNetwork did not register both generated biome plans.")
+	if plans.size() != 5:
+		push_error("WORLD_WATER_LAB_FAILED: WaterNetwork did not register all five generated biome plans.")
 		scene_root.queue_free()
 		await process_frame
 		quit(1)
 		return
 	var coastal_plan: Dictionary = {}
 	var dryland_plan: Dictionary = {}
+	var mountain_plan: Dictionary = {}
+	var wetland_plan: Dictionary = {}
+	var southern_coast_plan: Dictionary = {}
 	for plan_value in plans:
 		var plan: Dictionary = plan_value
-		if String(plan.get("region_id", "")) == "CoastalReach":
-			coastal_plan = plan
-		elif String(plan.get("region_id", "")) == "WesternDrylands":
-			dryland_plan = plan
-	if coastal_plan.is_empty() or dryland_plan.is_empty():
+		match String(plan.get("region_id", "")):
+			"CoastalReach":
+				coastal_plan = plan
+			"WesternDrylands":
+				dryland_plan = plan
+			"NorthernHighlands":
+				mountain_plan = plan
+			"EasternWetlands":
+				wetland_plan = plan
+			"SouthernCoast":
+				southern_coast_plan = plan
+	if coastal_plan.is_empty() or dryland_plan.is_empty() or mountain_plan.is_empty() or wetland_plan.is_empty() or southern_coast_plan.is_empty():
 		push_error("WORLD_WATER_LAB_FAILED: generated region identifiers are missing.")
 		scene_root.queue_free()
 		await process_frame
 		quit(1)
 		return
+
+	var mountain_waterfalls: Array = mountain_plan.get("waterfall_edges", [])
+	var wetland_wet_cells := int(wetland_plan.get("wet_cell_count", 0))
+	var dryland_wet_cells := int(dryland_plan.get("wet_cell_count", 0))
+	var southern_ocean_cells: Array = southern_coast_plan.get("ocean_cells", [])
+	if mountain_waterfalls.is_empty() or wetland_wet_cells <= dryland_wet_cells or southern_ocean_cells.is_empty():
+		push_error("WORLD_WATER_LAB_FAILED: mountain waterfalls, wetland water and second coastal ocean are not balanced.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
+	var extra_region_names := ["NorthernHighlandsTerrain", "EasternWetlandsTerrain", "SouthernCoastTerrain"]
+	for region_name in extra_region_names:
+		var region_terrain := world.get_node_or_null(region_name) as Node3D
+		var region_chunks := region_terrain.get_node_or_null("ST_ChunksContainer") as Node3D if region_terrain != null else null
+		if region_chunks == null or region_chunks.get_child_count() != 4:
+			push_error("WORLD_WATER_LAB_FAILED: extra biome terrain chunks are incomplete: " + region_name)
+			scene_root.queue_free()
+			await process_frame
+			quit(1)
+			return
 
 	var river_paths: Array = coastal_plan.get("river_paths", [])
 	var ocean_cells: Array = coastal_plan.get("ocean_cells", [])
@@ -117,7 +149,7 @@ func _run_world_water_test() -> void:
 		quit(1)
 		return
 
-	for region_water in [coastal_water, dryland_water]:
+	for region_water in [coastal_water, dryland_water, world.get_node_or_null("NorthernHighlandsWater"), world.get_node_or_null("EasternWetlandsWater"), world.get_node_or_null("SouthernCoastWater")]:
 		for water_node in region_water.get_children():
 			var water_mesh := water_node as MeshInstance3D
 			var water_material := water_mesh.material_override as ShaderMaterial if water_mesh != null else null
@@ -128,7 +160,7 @@ func _run_world_water_test() -> void:
 				quit(1)
 				return
 
-	print("WORLD_WATER_LAB_OK regions=", plans.size(), " coastal_rivers=", river_paths.size(), " coastal_ocean_cells=", ocean_cells.size(), " desert_dry_land=", dryland_plan.get("dry_land_ratio", -1.0))
+	print("WORLD_WATER_LAB_OK regions=", plans.size(), " coastal_rivers=", river_paths.size(), " coastal_ocean_cells=", ocean_cells.size(), " desert_dry_land=", dryland_plan.get("dry_land_ratio", -1.0), " mountain_waterfalls=", mountain_waterfalls.size(), " wetland_wet_cells=", wetland_wet_cells, " southern_ocean_cells=", southern_ocean_cells.size())
 	scene_root.queue_free()
 	await process_frame
 	quit(0)
