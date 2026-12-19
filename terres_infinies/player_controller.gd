@@ -161,11 +161,18 @@ func _swim_move(direction: Vector3, delta: float, diving: bool) -> void:
 	velocity.z = move_toward(velocity.z, target_horizontal.z, 7.0 * delta)
 
 	if diving:
-		velocity.y = move_toward(velocity.y, -3.2, 4.5 * delta)
+		# Clamp the body to the sampled seabed/lakebed limit. Without positional
+		# clamping, the next physics tick reapplies downward speed and produces
+		# the visible lift/drop oscillation at the bottom.
+		if global_position.y <= _water_depth_limit + 0.04 and not Input.is_action_pressed("jump"):
+			global_position.y = _water_depth_limit + 0.04
+			velocity.y = 0.0
+		else:
+			velocity.y = move_toward(velocity.y, -3.2, 4.5 * delta)
 		if Input.is_action_pressed("jump"):
 			velocity.y = move_toward(velocity.y, 1.8, 6.0 * delta)
-		if global_position.y <= _water_depth_limit and velocity.y < 0.0:
-			velocity.y = 0.0
+			if global_position.y < _water_depth_limit + 0.04:
+				global_position.y = _water_depth_limit + 0.04
 	else:
 		var surface_target := _water_surface_height - 0.85
 		var buoyancy := (surface_target - global_position.y) * 7.0 - velocity.y * 2.4
