@@ -261,11 +261,11 @@ func _build_waterfall() -> void:
 	foam_mesh.height = 0.045
 	plunge_pool.mesh = foam_mesh
 	plunge_pool.position = Vector3(-13.8, 0.055, -8.0)
-	var foam_material := StandardMaterial3D.new()
-	foam_material.albedo_color = Color(0.48, 0.78, 0.79, 0.36)
-	foam_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	foam_material.roughness = 0.3
-	foam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var foam_material := ShaderMaterial.new()
+	foam_material.shader = load("res://terres_infinies/plunge_pool_foam.gdshader")
+	foam_material.set_shader_parameter("foam_color", Color(0.48, 0.78, 0.79, 1.0))
+	foam_material.set_shader_parameter("foam_opacity", 0.38)
+	foam_material.set_shader_parameter("foam_speed", 1.0)
 	plunge_pool.material_override = foam_material
 	add_child(plunge_pool)
 
