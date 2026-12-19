@@ -201,7 +201,7 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null,
 			waterfall_audio.max_distance = maxf(32.0, cell_size * 10.0)
 			waterfall_audio.unit_size = maxf(6.0, cell_size * 2.0)
 			container.add_child(waterfall_audio)
-			waterfall_audio.play()
+			waterfall_audio.call_deferred("play")
 		waterfall_index += 1
 
 	# Merge coastal edge cells into one mesh instead of creating hundreds
