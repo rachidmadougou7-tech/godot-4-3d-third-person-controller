@@ -115,5 +115,19 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("BOUJIE_WATER_LAB_OK ocean_meshes=%d lake=ok underwater=ok river=ok current=ok waterfall=ok coast=ok biome_planner=ok ecology=ok" % generated_meshes)
+	# Exercise the actual player dive controller at the depth boundary, not only
+	# the water sampler. This guards against the repeated down-impulse bug.
+	var swimmer := preload("res://terres_infinies/player_controller.gd").new() as CharacterBody3D
+	add_child(swimmer)
+	swimmer.global_position = Vector3(19.0, -4.0, 0.0)
+	swimmer.set("_water_depth_limit", -2.55)
+	swimmer.set("_water_surface_height", 0.72)
+	swimmer.set("velocity", Vector3(0.0, -1.0, 0.0))
+	swimmer.call("_swim_move", Vector3.ZERO, 0.016, true)
+	if absf(swimmer.global_position.y - (-2.51)) > 0.001 or absf(swimmer.velocity.y) > 0.001:
+		push_error("BOUJIE_WATER_LAB_FAILED: dive controller did not clamp at the depth limit.")
+		get_tree().quit(1)
+		return
+
+	print("BOUJIE_WATER_LAB_OK ocean_meshes=%d lake=ok underwater=ok river=ok current=ok waterfall=ok coast=ok biome_planner=ok ecology=ok dive_depth_clamp=ok" % generated_meshes)
 	get_tree().quit(0)
