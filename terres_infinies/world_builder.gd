@@ -186,7 +186,8 @@ func _build_biome_region(
 			if coastal:
 				var shore_blend := smoothstep(100.0, 124.0, float(z))
 				var shore_height := 0.075 + macro_noise.get_noise_2d(sx + 71.0, sz - 29.0) * 0.014
-				normalized_height = lerpf(normalized_height, shore_height, shore_blend)
+				# Keep coastline shaping inside the shared biome seam blend.
+				normalized_height = lerpf(normalized_height, shore_height, shore_blend * edge_blend)
 			height_image.set_pixel(x, z, Color(clampf(normalized_height, 0.02, 0.98), 0.0, 0.0, 1.0))
 	var terrain_origin := region_center + Vector3(-32.0, 0.0, -32.0)
 	var source_heightmap := ImageTexture.create_from_image(height_image)
@@ -251,7 +252,8 @@ func _carve_biome_water_beds(height_image: Image, plan: Dictionary, terrain_orig
 				for dx in range(-1, 2):
 					var x := cell.x + dx
 					var z := cell.y + dz
-					if x < 0 or x >= width or z < 0 or z >= depth:
+					# Preserve the outer heightfield border after river/lake carving.
+					if x <= 0 or x >= width - 1 or z <= 0 or z >= depth - 1:
 						continue
 					var index := z * width + x
 					var depth_value := 0.48 if dx == 0 and dz == 0 else 0.18
@@ -263,7 +265,8 @@ func _carve_biome_water_beds(height_image: Image, plan: Dictionary, terrain_orig
 			for dx in range(-1, 2):
 				var x := lake_cell.x + dx
 				var z := lake_cell.y + dz
-				if x < 0 or x >= width or z < 0 or z >= depth:
+				# Preserve the outer heightfield border after river/lake carving.
+				if x <= 0 or x >= width - 1 or z <= 0 or z >= depth - 1:
 					continue
 				var index := z * width + x
 				var depth_value := 0.72 if dx == 0 and dz == 0 else 0.28
