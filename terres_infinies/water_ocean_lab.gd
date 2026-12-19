@@ -64,6 +64,13 @@ func _ready() -> void:
 		push_error("BOUJIE_WATER_LAB_FAILED: waterfall spray or plunge-pool foam is missing.")
 		get_tree().quit(1)
 		return
+	for ambience_name in ["OceanAmbience", "WaterfallAmbience", "RiverAmbience"]:
+		var ambience := water_network.get_node_or_null(ambience_name) as AudioStreamPlayer3D
+		var ambience_stream := ambience.stream as AudioStreamWAV if ambience != null else null
+		if ambience == null or ambience_stream == null or ambience_stream.data.is_empty() or ambience_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD:
+			push_error("BOUJIE_WATER_LAB_FAILED: procedural spatial water ambience is missing or not looped: " + ambience_name)
+			get_tree().quit(1)
+			return
 	if not bool(ocean_sample.get("in_water", false)) or ocean_region == null:
 		push_error("BOUJIE_WATER_LAB_FAILED: coastal ocean region was not detected.")
 		get_tree().quit(1)
