@@ -595,6 +595,7 @@ func _add_biome_trail(region_center: Vector3, heightmap: Texture2D, biome: Strin
 			surface.add_vertex(left)
 		previous_left = left
 		previous_right = right
+	surface.generate_normals()
 	var trail := MeshInstance3D.new()
 	trail.name = "BiomeTrail_" + String(region_center)
 	trail.mesh = surface.commit()
