@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "echo 'No Node.js dependencies required'",
+  "buildCommand": "bash scripts/vercel-build.sh",
+  "outputDirectory": "build/web"
+}
