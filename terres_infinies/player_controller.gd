@@ -212,8 +212,10 @@ func _animate_avatar(direction: Vector3) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
-		camera_yaw -= event.relative.x * 0.004
-		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, -0.85, 0.25)
+		var viewport_size := get_viewport().get_visible_rect().size
+		if event.position.x > viewport_size.x * 0.48 and event.position.y < viewport_size.y * 0.70:
+			camera_yaw -= event.relative.x * 0.004
+			camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, -0.85, 0.25)
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		camera_yaw -= event.relative.x * 0.004
 		camera_pitch = clampf(camera_pitch - event.relative.y * 0.003, -0.85, 0.25)
