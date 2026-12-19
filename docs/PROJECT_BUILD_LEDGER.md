@@ -155,3 +155,10 @@ CC BY-NC-SA 4.0. Those inherited art assets are not cleared for commercial use.
 Maintain attribution/share-alike obligations for non-commercial use, or replace
 them / obtain separate commercial permission before commercial distribution.
 Every newly imported fork must have its own verified licence recorded here.
+
+### Waterfall effects and latest validation — 2026-12-19
+
+- Generated highland waterfall sheets use the dedicated animated `generated_waterfall.gdshader`; every generated waterfall also receives plunge-pool foam and a lightweight CPU spray emitter. These intentionally use dedicated waterfall/effect materials; the world test requires Boujie shader materials only on generated river, lake and ocean surfaces.
+- The integration test now checks one foam node and one spray node per planned waterfall, and excludes those dedicated effect nodes from the Boujie water-surface material assertion.
+- Commit `f878960cbff4e4a915bd077f5a0b04677bbcfaa1` passed the complete Godot 4.7.2 GitHub Actions workflow: Boujie water smoke test, SimpleTerrain compatibility, player water physics and five-region world integration. Latest deterministic report: 2 CoastalReach river paths, 200 CoastalReach ocean cells, 194 SouthernCoast ocean cells, 40 EasternWetlands wet cells versus 4 WesternDrylands wet cells, and one generated NorthernHighlands waterfall.
+- Documentation commits following the validated code are being checked independently; they do not change the runtime implementation. No merge to `main`, production deployment, Safari visual test or iPhone XR performance test has been performed.
