@@ -109,11 +109,7 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 
-	var water_material := StandardMaterial3D.new()
-	water_material.albedo_color = Color(0.06, 0.34, 0.43, 0.78)
-	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_material.roughness = 0.22
-	var generated_water := WaterRegionBuilder.build_water_nodes(region_plan, water_material)
+	var generated_water := WaterRegionBuilder.build_water_nodes(region_plan)
 	if generated_water == null:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: water plan could not generate region water meshes.")
 		quit(1)
@@ -126,8 +122,9 @@ func _run_terrain_test() -> void:
 		return
 	for water_node in generated_water.get_children():
 		var water_mesh := water_node as MeshInstance3D
-		if water_mesh == null or water_mesh.mesh == null or water_mesh.mesh.get_surface_count() == 0:
-			push_error("SIMPLE_TERRAIN_LAB_FAILED: generated river/lake mesh is empty.")
+		var boujie_material := water_mesh.material_override as ShaderMaterial if water_mesh != null else null
+		if water_mesh == null or water_mesh.mesh == null or water_mesh.mesh.get_surface_count() == 0 or boujie_material == null or boujie_material.shader == null:
+			push_error("SIMPLE_TERRAIN_LAB_FAILED: generated river/lake mesh or Boujie material is empty.")
 			quit(1)
 			return
 
@@ -155,7 +152,7 @@ func _run_terrain_test() -> void:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: mountain cliff heightmap did not produce waterfall edges.")
 		quit(1)
 		return
-	var mountain_water := WaterRegionBuilder.build_water_nodes(mountain_plan, water_material)
+	var mountain_water := WaterRegionBuilder.build_water_nodes(mountain_plan)
 	if mountain_water == null:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: mountain water plan could not generate meshes.")
 		quit(1)
@@ -196,7 +193,7 @@ func _run_terrain_test() -> void:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal heightmap did not produce ocean-edge cells.")
 		quit(1)
 		return
-	var coastal_water := WaterRegionBuilder.build_water_nodes(coastal_plan, water_material)
+	var coastal_water := WaterRegionBuilder.build_water_nodes(coastal_plan)
 	if coastal_water == null:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal plan could not generate ocean geometry.")
 		quit(1)
