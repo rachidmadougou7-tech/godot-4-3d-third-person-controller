@@ -597,33 +597,58 @@ func _add_biome_trail(region_center: Vector3, heightmap: Texture2D, biome: Strin
 		return
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segments := 80
-	var half_width := 0.72 if biome != &"mountain" else 0.62
-	var previous_left := Vector3.ZERO
-	var previous_right := Vector3.ZERO
-	for i in range(segments + 1):
-		var t := float(i) / float(segments)
-		var center_x := lerpf(-27.0, 27.0, t)
-		var center_z := lerpf(-21.0, 21.0, t) + sin(t * TAU * 1.35 + float(seed_value % 97) * 0.08) * 3.2
-		var tangent := Vector2(54.0, 42.0 + cos(t * TAU * 1.35 + float(seed_value % 97) * 0.08) * 3.2 * TAU * 1.35)
-		var side := Vector2(-tangent.y, tangent.x).normalized()
-		var left_x := clampi(roundi((center_x + side.x * half_width + 32.0) * 2.0), 0, 128)
-		var left_z := clampi(roundi((center_z + side.y * half_width + 32.0) * 2.0), 0, 128)
-		var right_x := clampi(roundi((center_x - side.x * half_width + 32.0) * 2.0), 0, 128)
-		var right_z := clampi(roundi((center_z - side.y * half_width + 32.0) * 2.0), 0, 128)
-		var left_height := image.get_pixel(left_x, left_z).r * 14.0 + 0.055
-		var right_height := image.get_pixel(right_x, right_z).r * 14.0 + 0.055
-		var left := Vector3(center_x + side.x * half_width, left_height, center_z + side.y * half_width)
-		var right := Vector3(center_x - side.x * half_width, right_height, center_z - side.y * half_width)
-		if i > 0:
-			surface.add_vertex(previous_left)
-			surface.add_vertex(previous_right)
-			surface.add_vertex(left)
-			surface.add_vertex(previous_right)
-			surface.add_vertex(right)
-			surface.add_vertex(left)
-		previous_left = left
-		previous_right = right
+	var main_curve := float(seed_value % 97) * 0.08
+	var junction_a := Vector2(-7.0, -5.0 + sin(0.38 * TAU * 1.35 + main_curve) * 3.2)
+	var junction_b := Vector2(10.0, 7.5 + sin(0.68 * TAU * 1.35 + main_curve) * 3.2)
+	# One traversable trunk and two connected spurs create a small route
+	# network instead of a single decorative line across each biome.
+	var routes: Array[Dictionary] = [
+		{"start": Vector2(-27.0, -21.0), "finish": Vector2(27.0, 21.0), "curve": 3.2, "width": 0.72, "segments": 80, "phase": 1.35},
+		{"start": junction_a, "finish": Vector2(-27.0, 18.0), "curve": -2.4, "width": 0.54, "segments": 42, "phase": 1.0},
+		{"start": junction_b, "finish": Vector2(27.0, -18.0), "curve": 2.8, "width": 0.52, "segments": 42, "phase": 1.0}
+	]
+	if biome == &"mountain":
+		for route in routes:
+			route["width"] = float(route["width"]) * 0.86
+	elif biome == &"wetland":
+		for route in routes:
+			route["width"] = float(route["width"]) * 0.92
+	for route_index in range(routes.size()):
+		var route: Dictionary = routes[route_index]
+		var start: Vector2 = route["start"]
+		var finish: Vector2 = route["finish"]
+		var curve_amount := float(route["curve"])
+		var half_width := float(route["width"])
+		var segments := int(route["segments"])
+		var previous_left := Vector3.ZERO
+		var previous_right := Vector3.ZERO
+		for i in range(segments + 1):
+			var t := float(i) / float(segments)
+			var tangent := finish - start
+			var side := Vector2(-tangent.y, tangent.x).normalized()
+			var center := start.lerp(finish, t) + side * sin(t * PI) * curve_amount
+			# Gentle unevenness makes the path follow the local terrain rather
+			# than reading as a perfectly geometric spline.
+			center += side * sin(t * TAU * 2.0 + float(seed_value % 31)) * 0.18
+			var left_point := center + side * half_width
+			var right_point := center - side * half_width
+			var left_x := clampi(roundi((left_point.x + 32.0) * 2.0), 0, 128)
+			var left_z := clampi(roundi((left_point.y + 32.0) * 2.0), 0, 128)
+			var right_x := clampi(roundi((right_point.x + 32.0) * 2.0), 0, 128)
+			var right_z := clampi(roundi((right_point.y + 32.0) * 2.0), 0, 128)
+			var left_height := image.get_pixel(left_x, left_z).r * 14.0 + 0.065
+			var right_height := image.get_pixel(right_x, right_z).r * 14.0 + 0.065
+			var left := Vector3(left_point.x, left_height, left_point.y)
+			var right := Vector3(right_point.x, right_height, right_point.y)
+			if i > 0:
+				surface.add_vertex(previous_left)
+				surface.add_vertex(previous_right)
+				surface.add_vertex(left)
+				surface.add_vertex(previous_right)
+				surface.add_vertex(right)
+				surface.add_vertex(left)
+			previous_left = left
+			previous_right = right
 	surface.generate_normals()
 	var trail := MeshInstance3D.new()
 	trail.name = "BiomeTrail_%d_%d" % [roundi(region_center.x), roundi(region_center.z)]
@@ -632,6 +657,7 @@ func _add_biome_trail(region_center: Vector3, heightmap: Texture2D, biome: Strin
 	material.albedo_color = Color(0.30, 0.23, 0.15) if biome != &"wetland" else Color(0.24, 0.23, 0.16)
 	material.roughness = 1.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.uv1_scale = Vector3(1.8, 1.8, 1.8)
 	trail.material_override = material
 	trail.position = region_center
 	add_child(trail)
