@@ -186,8 +186,10 @@ func _build_biome_region(
 			if coastal:
 				var shore_blend := smoothstep(100.0, 124.0, float(z))
 				var shore_height := 0.075 + macro_noise.get_noise_2d(sx + 71.0, sz - 29.0) * 0.014
-				# Keep coastline shaping inside the shared biome seam blend.
-				normalized_height = lerpf(normalized_height, shore_height, shore_blend * edge_blend)
+				# Shape the open south-facing coast while fading out at the shared
+				# east/west biome seams. The north edge remains available for joins.
+				var coast_side_blend := smoothstep(0.0, 15.0, minf(float(x), 128.0 - float(x)))
+				normalized_height = lerpf(normalized_height, shore_height, shore_blend * coast_side_blend)
 			height_image.set_pixel(x, z, Color(clampf(normalized_height, 0.02, 0.98), 0.0, 0.0, 1.0))
 	var terrain_origin := region_center + Vector3(-32.0, 0.0, -32.0)
 	var source_heightmap := ImageTexture.create_from_image(height_image)
