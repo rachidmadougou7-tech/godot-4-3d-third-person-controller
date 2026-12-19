@@ -114,6 +114,24 @@ func _ready() -> void:
 		push_error("BOUJIE_WATER_LAB_FAILED: fish count is %d." % fish_count)
 		get_tree().quit(1)
 		return
+
+	var test_fish := water_network.get_node_or_null("Fish_00") as Node3D
+	var fish_tail := test_fish.get_node_or_null("Fish tail") as Node3D if test_fish != null else null
+	if test_fish == null or fish_tail == null:
+		push_error("BOUJIE_WATER_LAB_FAILED: animated fish tail is missing.")
+		get_tree().quit(1)
+		return
+	test_fish.set("phase", 0.4)
+	test_fish.call("_process", 0.05)
+	if absf(fish_tail.rotation.y) < 0.001:
+		push_error("BOUJIE_WATER_LAB_FAILED: fish tail animation did not move.")
+		get_tree().quit(1)
+		return
+	var caustics_shader := load("res://terres_infinies/underwater_caustics.gdshader") as Shader
+	if caustics_shader == null:
+		push_error("BOUJIE_WATER_LAB_FAILED: underwater caustics shader failed to load.")
+		get_tree().quit(1)
+		return
 	if vegetation_count < 20:
 		push_error("BOUJIE_WATER_LAB_FAILED: seagrass count is %d." % vegetation_count)
 		get_tree().quit(1)
