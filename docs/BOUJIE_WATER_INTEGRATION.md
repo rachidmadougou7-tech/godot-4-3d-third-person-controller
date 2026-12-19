@@ -123,14 +123,14 @@ The water slice now also includes:
 
 The headless water lab now checks the fish-tail animation, caustics shader loading, underwater bubble emitter, waterfall spray/foam nodes, and the biome water-profile ordering. It compares wetland, tropical, savanna, arid, desert, mountain, volcanic and coastal profiles, including a seeded comparison that asserts the desert plan keeps more dry land than the wetland plan.
 
-Latest combined validation: commit `11fb678494ccb6586257e48ca78d48aa3f09b408`, Godot 4.7.2 import, main-scene headless launch and Boujie water lab all passed on GitHub Actions.
+Latest full validation: commit `46d6296a8007902f20160d39704e379ad9bca4eb` passed Godot 4.7.2 import, main-scene launch, Boujie water smoke test, SimpleTerrain compatibility, player swimming/diving physics and five-region world integration on GitHub Actions. The player regression checks buoyancy, directional currents, downward dive, seabed clamping and ascent input. The world regression also checks the outermost coastal water cell and rejects samples beyond the generated water-cell grid.
 
 ## Remaining water work
 
 - The planner is still a tested planning component; it does not yet generate the full streamed biome map or place all river/lake/ocean networks in the playable world.
 - The current showcase has one main lake, one stream, one waterfall and one coast. It is not yet the intended multi-region hydrology system.
-- Underwater ambience, river/ocean/waterfall audio, splash transitions, shoreline foam distribution, underwater terrain detail and a proper swim/dive animation set remain outstanding.
-- The current particle, shader and generated-audio effects are functional prototypes;
+- The four spatial ambience loops and splash/dive transition sounds are wired; perceived sound quality and mix still need device checks. Shoreline foam distribution, expanded underwater terrain detail and polished swim/dive animation assets remain outstanding.
+- The current particle, shader, movement and generated-audio effects are functional prototypes;
   their appearance, audibility and frame-time cost still need browser rendering
   checks on Safari/iPhone XR.
 
