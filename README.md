@@ -25,4 +25,4 @@ The inherited project currently declares the **Forward Plus** renderer. The targ
 
 ## Current status
 
-Planning and repository isolation are complete. The playable world, traversal systems, natural soundscape, mobile optimization and browser preview are **not yet implemented or validated**.
+A first source-level prototype has now been committed under `terres_infinies/`: one natural showcase region, a temporary explorer controller, jump/air/freefall, basic climb/swim/dive logic, touch HUD and a Web export test plan. This prototype has **not yet been imported or run in Godot**, and no playable preview export has been validated.
