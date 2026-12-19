@@ -98,6 +98,19 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null)
 		lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		container.add_child(lake)
 		lake_index += 1
+
+	var waterfall_index := 0
+	for edge in plan.get("waterfall_edges", []):
+		var waterfall_mesh := _create_waterfall_mesh(edge, elevations, width, cell_size, origin, cell_size * 1.35, 0.055)
+		if waterfall_mesh == null:
+			continue
+		var waterfall := MeshInstance3D.new()
+		waterfall.name = "GeneratedWaterfall_%02d" % waterfall_index
+		waterfall.mesh = waterfall_mesh
+		waterfall.material_override = material
+		waterfall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		container.add_child(waterfall)
+		waterfall_index += 1
 	return container
 
 static func _create_river_mesh(
@@ -165,6 +178,40 @@ static func _create_lake_mesh(
 		var point_a := center + Vector3(cos(angle_a) * radius, 0.0, sin(angle_a) * radius)
 		var point_b := center + Vector3(cos(angle_b) * radius, 0.0, sin(angle_b) * radius)
 		_add_triangle(surface, center, point_b, point_a, Vector2(0.5, 0.5), Vector2(0.5 + cos(angle_b) * 0.5, 0.5 + sin(angle_b) * 0.5), Vector2(0.5 + cos(angle_a) * 0.5, 0.5 + sin(angle_a) * 0.5))
+	surface.generate_normals()
+	return surface.commit()
+
+static func _create_waterfall_mesh(
+	edge: Dictionary,
+	elevations: PackedFloat32Array,
+	grid_width: int,
+	cell_size: float,
+	origin: Vector3,
+	waterfall_width: float,
+	surface_offset: float
+) -> ArrayMesh:
+	var from_cell: Vector2i = edge.get("from", Vector2i(-1, -1))
+	var to_cell: Vector2i = edge.get("to", Vector2i(-1, -1))
+	var from_index := from_cell.y * grid_width + from_cell.x
+	var to_index := to_cell.y * grid_width + to_cell.x
+	if from_index < 0 or to_index < 0 or from_index >= elevations.size() or to_index >= elevations.size():
+		return null
+	var direction := Vector2(to_cell.x - from_cell.x, to_cell.y - from_cell.y).normalized()
+	if direction.length_squared() < 0.001:
+		return null
+	var side := Vector2(-direction.y, direction.x) * waterfall_width * 0.5
+	var center_x := (float(from_cell.x) + float(to_cell.x)) * 0.5 * cell_size
+	var center_z := (float(from_cell.y) + float(to_cell.y)) * 0.5 * cell_size
+	var top := Vector3(center_x, elevations[from_index] + surface_offset - origin.y, center_z)
+	var bottom := Vector3(center_x, elevations[to_index] + surface_offset - origin.y, center_z)
+	var left_top := top + Vector3(side.x, 0.0, side.y)
+	var right_top := top - Vector3(side.x, 0.0, side.y)
+	var left_bottom := bottom + Vector3(side.x, 0.0, side.y)
+	var right_bottom := bottom - Vector3(side.x, 0.0, side.y)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_add_triangle(surface, left_top, left_bottom, right_top, Vector2(0.0, 0.0), Vector2(0.0, 1.0), Vector2(1.0, 0.0))
+	_add_triangle(surface, right_top, left_bottom, right_bottom, Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(1.0, 1.0))
 	surface.generate_normals()
 	return surface.commit()
 
