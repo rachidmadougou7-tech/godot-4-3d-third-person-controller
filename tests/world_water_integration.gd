@@ -68,13 +68,26 @@ func _run_world_water_test() -> void:
 		quit(1)
 		return
 	var coastal_origin: Vector3 = coastal_plan.get("world_origin", Vector3.ZERO)
-	var coastal_size: Vector2 = coastal_plan.get("region_size", Vector2.ZERO)
+	var grid_cell_width := int(coastal_plan.get("grid_width", 0))
+	var grid_cell_depth := int(coastal_plan.get("grid_depth", 0))
+	var grid_cell_size := float(coastal_plan.get("cell_size", 0.0))
 	var outside_coastal_sample := WaterRegionBuilder.sample_water(
 		coastal_plan,
-		coastal_origin + Vector3(coastal_size.x + 0.1, 0.0, coastal_size.y * 0.5)
+		coastal_origin + Vector3(float(grid_cell_width) * grid_cell_size + 0.1, 0.0, float(grid_cell_depth) * grid_cell_size * 0.5)
 	)
 	if bool(outside_coastal_sample.get("in_water", false)):
-		push_error("WORLD_WATER_LAB_FAILED: water sampling extends beyond the actual heightmap terrain bounds.")
+		push_error("WORLD_WATER_LAB_FAILED: water sampling extends beyond the generated water-cell grid.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	var last_ocean_cell: Vector2i = coastal_plan.get("ocean_cells", [])[coastal_plan.get("ocean_cells", []).size() - 1]
+	var last_ocean_sample := WaterRegionBuilder.sample_water(
+		coastal_plan,
+		coastal_origin + Vector3((float(last_ocean_cell.x) + 0.5) * grid_cell_size, float(coastal_plan.get("sea_level", -0.35)) + 0.04, (float(last_ocean_cell.y) + 0.5) * grid_cell_size)
+	)
+	if not bool(last_ocean_sample.get("in_water", false)) or String(last_ocean_sample.get("kind", "")) != "ocean":
+		push_error("WORLD_WATER_LAB_FAILED: the outermost generated ocean cell is not sampled as water.")
 		scene_root.queue_free()
 		await process_frame
 		quit(1)
