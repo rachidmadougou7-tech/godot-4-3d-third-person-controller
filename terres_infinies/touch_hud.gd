@@ -10,7 +10,7 @@ func _process(_delta: float) -> void:
 	if player_ref == null or status_label == null:
 		return
 	var state_names := ["EXPLORATION", "SAUT / AIR", "CHUTE LIBRE", "ESCALADE", "NAGE", "PLONGÉE"]
-	status_label.text = "TERRES INFINIES 3D  •  " + state_names[player_ref.state] + "\nWASD / joystick tactile  •  Glisser à droite pour orienter la caméra"
+	status_label.text = "TERRES INFINIES 3D  •  " + state_names[player_ref.state] + "\nCommandes tactiles  •  Glisser pour orienter la caméra"
 
 func _build_hud() -> void:
 	var root := Control.new()
