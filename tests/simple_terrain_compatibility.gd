@@ -75,6 +75,7 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 	var dry_ratio := float(region_plan.get("dry_land_ratio", -1.0))
+	print("WATER_HEIGHTMAP_PLAN_STATS rivers=", (region_plan.get("river_paths", []) as Array).size(), " lakes=", (region_plan.get("lake_cells", []) as Array).size(), " waterfalls=", (region_plan.get("waterfall_edges", []) as Array).size(), " dry_land=", dry_ratio)
 	if dry_ratio < 0.0 or dry_ratio > 1.0:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: water plan returned an invalid dry-land ratio.")
 		quit(1)
