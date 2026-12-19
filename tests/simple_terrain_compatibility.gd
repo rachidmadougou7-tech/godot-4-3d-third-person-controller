@@ -221,7 +221,8 @@ func _run_terrain_test() -> void:
 		return
 
 	var ocean_surface := coastal_water.get_node_or_null("GeneratedCoastalOceanSurface") as MeshInstance3D
-	if ocean_surface == null or ocean_surface.mesh == null or ocean_surface.mesh.get_faces().size() != ocean_edge_cells.size() * 6:
+	var ocean_material := ocean_surface.material_override as ShaderMaterial if ocean_surface != null else null
+	if ocean_surface == null or ocean_surface.mesh == null or ocean_surface.mesh.get_faces().size() != ocean_edge_cells.size() * 6 or ocean_material == null or ocean_material.shader == null:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal edge cells were not merged into a complete ocean surface.")
 		quit(1)
 		return
