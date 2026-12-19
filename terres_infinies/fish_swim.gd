@@ -6,6 +6,10 @@ extends Node3D
 @export var phase: float = 0.0
 
 var _elapsed := 0.0
+var _tail: Node3D
+
+func _ready() -> void:
+	_tail = get_node_or_null("Fish tail") as Node3D
 
 func _process(delta: float) -> void:
 	_elapsed += delta * swim_speed
@@ -18,3 +22,5 @@ func _process(delta: float) -> void:
 	var direction := Vector3(-sin(angle), 0.0, cos(angle)).normalized()
 	if direction.length_squared() > 0.001:
 		look_at(global_position + direction, Vector3.UP)
+	if _tail != null:
+		_tail.rotation.y = sin(_elapsed * 8.5 + phase) * 0.38
