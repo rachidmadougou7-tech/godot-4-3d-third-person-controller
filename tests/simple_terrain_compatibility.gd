@@ -61,9 +61,10 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 
+	var terrain_origin := terrain.global_position + Vector3(-32.0, 0.0, -32.0)
 	var region_plan := WaterRegionBuilder.plan_from_heightmap(
 		heightmap,
-		terrain.global_position,
+		terrain_origin,
 		Vector2(64.0, 64.0),
 		14.0,
 		&"tropical_forest",
@@ -81,5 +82,27 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 
-	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_plan=ok")
+	var water_material := StandardMaterial3D.new()
+	water_material.albedo_color = Color(0.06, 0.34, 0.43, 0.78)
+	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water_material.roughness = 0.22
+	var generated_water := WaterRegionBuilder.build_water_nodes(region_plan, water_material)
+	if generated_water == null:
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: water plan could not generate region water meshes.")
+		quit(1)
+		return
+	scene_root.add_child(generated_water)
+	var expected_water_meshes := (region_plan.get("river_paths", []) as Array).size() + (region_plan.get("lake_cells", []) as Array).size()
+	if generated_water.get_child_count() != expected_water_meshes or expected_water_meshes == 0:
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: planned rivers/lakes did not become water mesh nodes.")
+		quit(1)
+		return
+	for water_node in generated_water.get_children():
+		var water_mesh := water_node as MeshInstance3D
+		if water_mesh == null or water_mesh.mesh == null or water_mesh.mesh.get_surface_count() == 0:
+			push_error("SIMPLE_TERRAIN_LAB_FAILED: generated river/lake mesh is empty.")
+			quit(1)
+			return
+
+	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count())
 	quit(0)
