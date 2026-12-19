@@ -135,6 +135,98 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null)
 		container.add_child(ocean)
 	return container
 
+static func sample_water(plan: Dictionary, world_position: Vector3) -> Dictionary:
+	var dry_sample := {"in_water": false, "kind": "none", "current": Vector3.ZERO}
+	if not bool(plan.get("valid", false)):
+		return dry_sample
+	var width := int(plan.get("grid_width", 0))
+	var depth := int(plan.get("grid_depth", 0))
+	var cell_size := float(plan.get("cell_size", 0.0))
+	var origin: Vector3 = plan.get("world_origin", Vector3.ZERO)
+	var elevations: PackedFloat32Array = plan.get("elevations", PackedFloat32Array())
+	if width < 3 or depth < 3 or cell_size <= 0.0 or elevations.size() != width * depth:
+		return dry_sample
+
+	var local_position := world_position - origin
+	var max_x := float(width - 1) * cell_size
+	var max_z := float(depth - 1) * cell_size
+	if local_position.x < 0.0 or local_position.z < 0.0 or local_position.x > max_x or local_position.z > max_z:
+		return dry_sample
+	var grid_x := clampi(floori(local_position.x / cell_size), 0, width - 1)
+	var grid_z := clampi(floori(local_position.z / cell_size), 0, depth - 1)
+	var grid_index := grid_z * width + grid_x
+	var sea_level := float(plan.get("sea_level", -0.35))
+	var ocean_lookup: Dictionary = plan.get("ocean_cell_lookup", {})
+	var ocean_cells: Array = plan.get("ocean_cells", [])
+	if ocean_lookup.has(grid_index) or ocean_cells.has(Vector2i(grid_x, grid_z)):
+		var ocean_surface := sea_level + 0.04
+		if world_position.y <= ocean_surface + 0.35:
+			return {
+				"in_water": true,
+				"kind": "ocean",
+				"surface_height": ocean_surface,
+				"depth_limit": minf(elevations[grid_index] - 0.25, ocean_surface - 0.8),
+				"current": Vector3(0.18, 0.0, 0.07),
+				"underwater": world_position.y < ocean_surface - 1.2
+			}
+
+	for lake_cell_value in plan.get("lake_cells", []):
+		var lake_cell: Vector2i = lake_cell_value
+		var lake_index := lake_cell.y * width + lake_cell.x
+		if lake_index < 0 or lake_index >= elevations.size():
+			continue
+		var lake_center := Vector2(float(lake_cell.x) * cell_size, float(lake_cell.y) * cell_size)
+		if Vector2(local_position.x, local_position.z).distance_to(lake_center) > cell_size * 1.45:
+			continue
+		var lake_surface := elevations[lake_index] + 0.16
+		if world_position.y <= lake_surface + 0.35:
+			return {
+				"in_water": true,
+				"kind": "lake",
+				"surface_height": lake_surface,
+				"depth_limit": minf(elevations[lake_index] - 0.25, lake_surface - maxf(1.0, cell_size * 0.45)),
+				"current": Vector3.ZERO,
+				"underwater": world_position.y < lake_surface - 1.2
+			}
+
+	var nearest_river_distance := INF
+	var nearest_river_surface := 0.0
+	var nearest_river_depth := -1.0
+	var nearest_river_current := Vector3.ZERO
+	for path_value in plan.get("river_paths", []):
+		var path: Array = path_value
+		for segment_index in range(path.size() - 1):
+			var from_cell: Vector2i = path[segment_index]
+			var to_cell: Vector2i = path[segment_index + 1]
+			var from_index := from_cell.y * width + from_cell.x
+			var to_index := to_cell.y * width + to_cell.x
+			if from_index < 0 or to_index < 0 or from_index >= elevations.size() or to_index >= elevations.size():
+				continue
+			var from_xz := Vector2(float(from_cell.x) * cell_size, float(from_cell.y) * cell_size)
+			var to_xz := Vector2(float(to_cell.x) * cell_size, float(to_cell.y) * cell_size)
+			var segment := to_xz - from_xz
+			var segment_length_squared := segment.length_squared()
+			if segment_length_squared <= 0.0001:
+				continue
+			var amount := clampf((Vector2(local_position.x, local_position.z) - from_xz).dot(segment) / segment_length_squared, 0.0, 1.0)
+			var closest_point := from_xz + segment * amount
+			var distance := Vector2(local_position.x, local_position.z).distance_to(closest_point)
+			if distance < nearest_river_distance:
+				nearest_river_distance = distance
+				nearest_river_surface = lerpf(elevations[from_index], elevations[to_index], amount) + 0.055
+				nearest_river_depth = minf(nearest_river_surface - 0.75, minf(elevations[from_index], elevations[to_index]) - 0.2)
+				nearest_river_current = Vector3(segment.x, 0.0, segment.y).normalized() * 0.85
+	if nearest_river_distance <= cell_size * 0.575 and world_position.y <= nearest_river_surface + 0.35:
+		return {
+			"in_water": true,
+			"kind": "river",
+			"surface_height": nearest_river_surface,
+			"depth_limit": nearest_river_depth,
+			"current": nearest_river_current,
+			"underwater": world_position.y < nearest_river_surface - 1.2
+		}
+	return dry_sample
+
 static func _create_river_mesh(
 	path: Array,
 	elevations: PackedFloat32Array,
