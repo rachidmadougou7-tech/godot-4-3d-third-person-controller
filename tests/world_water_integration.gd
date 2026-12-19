@@ -144,6 +144,27 @@ func _run_world_water_test() -> void:
 		await process_frame
 		quit(1)
 		return
+	var carved_elevations: PackedFloat32Array = coastal_plan.get("terrain_elevations", PackedFloat32Array())
+	var coastal_heightmap := coastal_terrain.get("heightmap_texture") as Texture2D
+	var carved_image := coastal_heightmap.get_image() if coastal_heightmap != null else null
+	if carved_elevations.size() != elevations.size() or carved_image == null or carved_image.is_empty():
+		push_error("WORLD_WATER_LAB_FAILED: carved riverbed heightmap data is missing.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	var carved_from_height := origin.y + carved_image.get_pixel(from_cell.x, from_cell.y).r * 14.0
+	var carved_to_height := origin.y + carved_image.get_pixel(to_cell.x, to_cell.y).r * 14.0
+	var expected_from_height := carved_elevations[from_index]
+	var expected_to_height := carved_elevations[to_index]
+	var riverbed_drop := ((elevations[from_index] - carved_from_height) + (elevations[to_index] - carved_to_height)) * 0.5
+	var river_water_clearance := float(river_sample.get("surface_height", -INF)) - ((carved_from_height + carved_to_height) * 0.5)
+	if absf(carved_from_height - expected_from_height) > 0.03 or absf(carved_to_height - expected_to_height) > 0.03 or riverbed_drop < 0.40 or river_water_clearance < 0.40:
+		push_error("WORLD_WATER_LAB_FAILED: the generated river does not sit above its carved terrain bed.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
 
 	var ocean_cell: Vector2i = ocean_cells[0]
 	var sea_level := float(coastal_plan.get("sea_level", -0.39))
