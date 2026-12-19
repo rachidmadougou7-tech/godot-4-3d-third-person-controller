@@ -54,6 +54,10 @@ headless lab checks that every emitter has non-empty audio data, uses forward
 looping and has matching first/last PCM samples. This verifies resource
 construction and loop structure, not perceived sound quality on a device.
 
+The waterfall plunge pool now uses an animated, broken-foam shader rather
+than a static translucent disc; the headless lab verifies the material and shader
+are attached.
+
 ## Biome-aware distribution planner
 
 A deterministic height-grid planner now exposes separate water profiles for
