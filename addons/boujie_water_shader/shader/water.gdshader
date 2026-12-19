@@ -244,10 +244,12 @@ void vertex() {
 	// Calculate foam alpha in vertex where it's cheaper
 #ifdef FOAM
 	vec3 foamVertexWave = vec3(0,0,0);
-	for (int i = 0; i < FoamWaveCount; i++) {
-		foamVertexWave += P_DEG(wave_coords.x, wave_coords.y, time, FoamWaveSteepnesses[i], FoamWaveAmplitudes[i], FoamWaveDirectionsDegrees[i], FoamWaveFrequencies[i], FoamWaveSpeeds[i], FoamWavePhases[i]);
+	if (FoamWaveCount > 0) {
+		for (int i = 0; i < FoamWaveCount; i++) {
+			foamVertexWave += P_DEG(wave_coords.x, wave_coords.y, time, FoamWaveSteepnesses[i], FoamWaveAmplitudes[i], FoamWaveDirectionsDegrees[i], FoamWaveFrequencies[i], FoamWaveSpeeds[i], FoamWavePhases[i]);
+		}
+		foamVertexWave /= float(FoamWaveCount);
 	}
-	foamVertexWave = foamVertexWave / float(FoamWaveCount);
 	foam_alpha = foamVertexWave.y;
 #else
 	foam_alpha = 0.0;
@@ -260,30 +262,24 @@ void vertex() {
 	
 	// Calculate offset for every wave, take average
 #ifdef VERTEX_WAVE
-	vec3 vertexWave = vec3(0,0,0);
-	for (int i = 0; i < WaveCount; i++) {
-		vertexWave += P_DEG(wave_coords.x, wave_coords.y, time, WaveSteepnesses[i], WaveAmplitudes[i], WaveDirectionsDegrees[i], WaveFrequencies[i], WaveSpeeds[i], WavePhases[i]);
-	}
-	vertexWave = vertexWave / float(WaveCount);
-	if (vertex_displace_from_mesh_normal) {
-		vertexWave = rotate_to_normal(vertexWave, NORMAL);
-	}
-	vertexWave *= vertex_fade_alpha;
 	if (WaveCount > 0) {
+		vec3 vertexWave = vec3(0,0,0);
+		vec3 normalWave = vec3(0,0,0);
+		for (int i = 0; i < WaveCount; i++) {
+			vertexWave += P_DEG(wave_coords.x, wave_coords.y, time, WaveSteepnesses[i], WaveAmplitudes[i], WaveDirectionsDegrees[i], WaveFrequencies[i], WaveSpeeds[i], WavePhases[i]);
+			normalWave += N_DEG(wave_coords.x, wave_coords.y, time, WaveSteepnesses[i], WaveAmplitudes[i], WaveDirectionsDegrees[i], WaveFrequencies[i], WaveSpeeds[i], WavePhases[i]);
+		}
+		vertexWave /= float(WaveCount);
+		normalWave = normalize(normalWave / float(WaveCount));
+		if (vertex_displace_from_mesh_normal) {
+			vertexWave = rotate_to_normal(vertexWave, NORMAL);
+		}
+		vertexWave *= vertex_fade_alpha;
 		VERTEX += vertexWave;
-	}
-	
-	// Calculate normal for each wave, take average
-	vec3 normalWave = vec3(0,0,0);
-	for (int i = 0; i < WaveCount; i++) {
-		normalWave += N_DEG(wave_coords.x, wave_coords.y, time, WaveSteepnesses[i], WaveAmplitudes[i], WaveDirectionsDegrees[i], WaveFrequencies[i], WaveSpeeds[i], WavePhases[i]);
-	}
-	normalWave = normalize(normalWave / float(WaveCount));
-	if (normal_wave_from_mesh_normal) {
-		normalWave = rotate_to_normal(normalWave, NORMAL);
-	}
-	normalWave = mix(NORMAL, normalWave, vertex_fade_alpha);
-	if (WaveCount > 0) {
+		if (normal_wave_from_mesh_normal) {
+			normalWave = rotate_to_normal(normalWave, NORMAL);
+		}
+		normalWave = mix(NORMAL, normalWave, vertex_fade_alpha);
 		NORMAL = normalize(normalWave);
 	}
 #endif
