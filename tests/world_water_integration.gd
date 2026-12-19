@@ -69,6 +69,27 @@ func _run_world_water_test() -> void:
 			quit(1)
 			return
 
+	# Adjacent biome heightfields must meet at a shared elevation so the
+	# generated world does not show open cracks or abrupt tile steps.
+	var seam_pairs := [
+		{"a": "CoastalReachTerrain", "b": "EasternWetlandsTerrain", "axis": "east_west"},
+		{"a": "EasternWetlandsTerrain", "b": "SouthernCoastTerrain", "axis": "north_south"}
+	]
+	for seam in seam_pairs:
+		var terrain_a := world.get_node_or_null(String(seam["a"])) as Node3D
+		var terrain_b := world.get_node_or_null(String(seam["b"])) as Node3D
+		var image_a := (terrain_a.get("heightmap_texture") as Texture2D).get_image()
+		var image_b := (terrain_b.get("heightmap_texture") as Texture2D).get_image()
+		for sample in range(129):
+			var height_a := image_a.get_pixel(128, sample).r if seam["axis"] == "east_west" else image_a.get_pixel(sample, 128).r
+			var height_b := image_b.get_pixel(0, sample).r if seam["axis"] == "east_west" else image_b.get_pixel(sample, 0).r
+			if absf(height_a - height_b) > 0.06:
+				push_error("WORLD_WATER_LAB_FAILED: adjacent biome borders contain a visible height discontinuity.")
+				scene_root.queue_free()
+				await process_frame
+				quit(1)
+				return
+
 	# Each generated biome must receive a terrain-conforming main trail with connected route spurs.
 	var generated_trails := 0
 	for world_node in world.get_children():
