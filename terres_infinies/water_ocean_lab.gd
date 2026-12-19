@@ -86,6 +86,13 @@ func _ready() -> void:
 	var coastal_plan := WaterDistributionPlanner.build_plan(elevations, grid_width, grid_depth, 1.0, &"coastal", 123, 0.0)
 	var tropical_profile := WaterRegionProfiles.get_profile(&"tropical_forest")
 	var desert_profile := WaterRegionProfiles.get_profile(&"desert")
+	var wetland_profile := WaterRegionProfiles.get_profile(&"wetland")
+	var mountain_profile := WaterRegionProfiles.get_profile(&"mountain")
+	var arid_profile := WaterRegionProfiles.get_profile(&"arid")
+	var savanna_profile := WaterRegionProfiles.get_profile(&"savanna")
+	var volcanic_profile := WaterRegionProfiles.get_profile(&"volcanic")
+	var desert_plan := WaterDistributionPlanner.build_plan(elevations, grid_width, grid_depth, 1.0, &"desert", 123, 0.0)
+	var wetland_plan := WaterDistributionPlanner.build_plan(elevations, grid_width, grid_depth, 1.0, &"wetland", 123, 0.0)
 	if not bool(tropical_plan.get("valid", false)) or tropical_plan.get("river_paths", []).is_empty():
 		push_error("BOUJIE_WATER_LAB_FAILED: biome planner did not produce a river path.")
 		get_tree().quit(1)
@@ -100,6 +107,30 @@ func _ready() -> void:
 		return
 	if float(desert_profile["river_roll"]) >= float(tropical_profile["river_roll"]):
 		push_error("BOUJIE_WATER_LAB_FAILED: desert profile is not drier than tropical forest.")
+		get_tree().quit(1)
+		return
+	if float(wetland_profile["river_roll"]) <= float(tropical_profile["river_roll"]) or float(wetland_profile["lake_roll"]) <= float(tropical_profile["lake_roll"]):
+		push_error("BOUJIE_WATER_LAB_FAILED: wetland profile is not wetter than tropical forest.")
+		get_tree().quit(1)
+		return
+	if int(mountain_profile["waterfall_min_drop"]) >= int(desert_profile["waterfall_min_drop"]):
+		push_error("BOUJIE_WATER_LAB_FAILED: mountain waterfall threshold is not lower than desert threshold.")
+		get_tree().quit(1)
+		return
+	if float(arid_profile["river_roll"]) >= float(savanna_profile["river_roll"]) or float(savanna_profile["river_roll"]) >= float(tropical_profile["river_roll"]):
+		push_error("BOUJIE_WATER_LAB_FAILED: dry-biome water frequency ordering is incorrect.")
+		get_tree().quit(1)
+		return
+	if float(volcanic_profile["river_roll"]) >= float(savanna_profile["river_roll"]) or not bool(WaterRegionProfiles.get_profile(&"coastal")["ocean_edge_enabled"]):
+		push_error("BOUJIE_WATER_LAB_FAILED: volcanic or coastal water profile is incorrect.")
+		get_tree().quit(1)
+		return
+	if not bool(desert_plan.get("valid", false)) or not bool(wetland_plan.get("valid", false)):
+		push_error("BOUJIE_WATER_LAB_FAILED: dry/wet biome plans are invalid.")
+		get_tree().quit(1)
+		return
+	if float(desert_plan.get("dry_land_ratio", 0.0)) <= float(wetland_plan.get("dry_land_ratio", 0.0)):
+		push_error("BOUJIE_WATER_LAB_FAILED: desert did not retain more dry land than wetland.")
 		get_tree().quit(1)
 		return
 	if coastal_plan.get("ocean_edge_cells", []).is_empty():
