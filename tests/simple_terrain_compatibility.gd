@@ -82,6 +82,33 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 
+	var desert_plan := WaterRegionBuilder.plan_from_heightmap(
+		heightmap,
+		terrain_origin,
+		Vector2(64.0, 64.0),
+		14.0,
+		&"desert",
+		47201,
+		0.0
+	)
+	var wetland_plan := WaterRegionBuilder.plan_from_heightmap(
+		heightmap,
+		terrain_origin,
+		Vector2(64.0, 64.0),
+		14.0,
+		&"wetland",
+		47201,
+		0.0
+	)
+	if not bool(desert_plan.get("valid", false)) or not bool(wetland_plan.get("valid", false)):
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: dry/wet biome heightmap plans are invalid.")
+		quit(1)
+		return
+	if float(desert_plan.get("dry_land_ratio", 0.0)) <= float(wetland_plan.get("dry_land_ratio", 0.0)):
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: desert plan did not preserve more dry land than wetland.")
+		quit(1)
+		return
+
 	var water_material := StandardMaterial3D.new()
 	water_material.albedo_color = Color(0.06, 0.34, 0.43, 0.78)
 	water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
