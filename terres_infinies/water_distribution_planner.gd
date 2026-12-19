@@ -137,7 +137,14 @@ static func build_plan(
 			if elevations[east_index] <= sea_level:
 				ocean_edge_cells.append(Vector2i(width - 1, z))
 
-	var wet_cells := river_cells.size() + lake_cells.size() + ocean_edge_cells.size()
+	# Count unique wet cells: river/lake/ocean regions can overlap at
+	# confluences and coastlines, and must not be double-counted as extra water.
+	var wet_cell_set: Dictionary = river_cells.duplicate()
+	for lake_cell in lake_cells:
+		wet_cell_set[lake_cell.y * width + lake_cell.x] = true
+	for ocean_cell in ocean_edge_cells:
+		wet_cell_set[ocean_cell.y * width + ocean_cell.x] = true
+	var wet_cells := wet_cell_set.size()
 	var dry_ratio := clampf(1.0 - float(wet_cells) / float(cell_count), 0.0, 1.0)
 	var max_flow_accumulation := 0
 	for flow_value in flow:
@@ -150,5 +157,6 @@ static func build_plan(
 		"waterfall_edges": waterfall_edges,
 		"ocean_edge_cells": ocean_edge_cells,
 		"dry_land_ratio": dry_ratio,
+		"wet_cell_count": wet_cells,
 		"max_flow_accumulation": max_flow_accumulation
 	}
