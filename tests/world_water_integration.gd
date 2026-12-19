@@ -80,6 +80,24 @@ func _run_world_water_test() -> void:
 		quit(1)
 		return
 
+	var mountain_water := world.get_node_or_null("NorthernHighlandsWater") as Node3D
+	var generated_mountain_waterfalls := 0
+	if mountain_water == null:
+		push_error("WORLD_WATER_LAB_FAILED: northern highland water geometry is missing.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+	for mountain_water_node in mountain_water.get_children():
+		if String(mountain_water_node.name).begins_with("GeneratedWaterfall_"):
+			generated_mountain_waterfalls += 1
+	if generated_mountain_waterfalls != mountain_waterfalls.size():
+		push_error("WORLD_WATER_LAB_FAILED: planned highland waterfalls were not materialized.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
 	var extra_region_names := ["NorthernHighlandsTerrain", "EasternWetlandsTerrain", "SouthernCoastTerrain"]
 	for region_name in extra_region_names:
 		var region_terrain := world.get_node_or_null(region_name) as Node3D
@@ -161,7 +179,7 @@ func _run_world_water_test() -> void:
 				quit(1)
 				return
 
-	print("WORLD_WATER_LAB_OK regions=", plans.size(), " coastal_rivers=", river_paths.size(), " coastal_ocean_cells=", ocean_cells.size(), " desert_dry_land=", dryland_plan.get("dry_land_ratio", -1.0), " mountain_waterfalls=", mountain_waterfalls.size(), " wetland_wet_cells=", wetland_wet_cells, " southern_ocean_cells=", southern_ocean_cells.size())
+	print("WORLD_WATER_LAB_OK regions=", plans.size(), " coastal_rivers=", river_paths.size(), " coastal_ocean_cells=", ocean_cells.size(), " desert_dry_land=", dryland_plan.get("dry_land_ratio", -1.0), " mountain_waterfalls=", generated_mountain_waterfalls, " wetland_wet_cells=", wetland_wet_cells, " southern_ocean_cells=", southern_ocean_cells.size())
 	scene_root.queue_free()
 	await process_frame
 	quit(0)
