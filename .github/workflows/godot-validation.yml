@@ -65,9 +65,9 @@ jobs:
           output=$(./Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/player_water_physics.gd --quit-after 60 2>&1)
           status=$?
           set -e
-          printf '%s\\n' "$output"
+          printf '%s\n' "$output"
           if [ "$status" -ne 0 ]; then exit "$status"; fi
-          printf '%s\\n' "$output" | grep -q "PLAYER_WATER_LAB_OK" || { echo "Player water physics test did not report success."; exit 1; }
+          printf '%s\n' "$output" | grep -q "PLAYER_WATER_LAB_OK" || { echo "Player water physics test did not report success."; exit 1; }
 
       - name: Run main-world biome water integration test
         shell: bash
