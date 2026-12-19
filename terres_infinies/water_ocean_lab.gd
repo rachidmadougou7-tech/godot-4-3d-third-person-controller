@@ -67,8 +67,14 @@ func _ready() -> void:
 	for ambience_name in ["OceanAmbience", "WaterfallAmbience", "RiverAmbience"]:
 		var ambience := water_network.get_node_or_null(ambience_name) as AudioStreamPlayer3D
 		var ambience_stream := ambience.stream as AudioStreamWAV if ambience != null else null
-		if ambience == null or ambience_stream == null or ambience_stream.data.is_empty() or ambience_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD:
+		if ambience == null or ambience_stream == null or ambience_stream.data.size() < 4 or ambience_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD:
 			push_error("BOUJIE_WATER_LAB_FAILED: procedural spatial water ambience is missing or not looped: " + ambience_name)
+			get_tree().quit(1)
+			return
+		var audio_bytes := ambience_stream.data
+		var last_sample := audio_bytes.size() - 2
+		if audio_bytes[0] != audio_bytes[last_sample] or audio_bytes[1] != audio_bytes[last_sample + 1] or ambience_stream.loop_end != audio_bytes.size() / 2:
+			push_error("BOUJIE_WATER_LAB_FAILED: water ambience loop boundary is not seamless: " + ambience_name)
 			get_tree().quit(1)
 			return
 	if not bool(ocean_sample.get("in_water", false)) or ocean_region == null:
