@@ -112,8 +112,8 @@ func _build_generated_biome_regions() -> void:
 		push_warning("SimpleTerrain runtime script is unavailable; generated biome regions were skipped.")
 		return
 	var network := get_node_or_null("WaterNetwork")
-	_build_biome_region(terrain_script, network, "CoastalReach", Vector3(82.0, -3.0, 0.0), &"coastal", 55201, true)
-	_build_biome_region(terrain_script, network, "WesternDrylands", Vector3(-82.0, -3.0, 0.0), &"desert", 55202, false)
+	_build_biome_region(terrain_script, network, "CoastalReach", Vector3(82.0, -3.0, 6.0), &"coastal", 55201, true)
+	_build_biome_region(terrain_script, network, "WesternDrylands", Vector3(-82.0, -3.0, -16.0), &"desert", 55202, false)
 
 
 func _build_biome_region(
@@ -156,6 +156,8 @@ func _build_biome_region(
 	terrain.set("lod_dropoff_rate", 0.5)
 	terrain.set("use_collision", true)
 	terrain.set("heightmap_texture", heightmap)
+	terrain.set("texture_0_albedo", _create_biome_albedo_texture(biome, seed_value))
+	terrain.set("texture_0_uv_scale", Vector2(18.0, 18.0))
 	terrain.position = region_center
 	add_child(terrain)
 
@@ -167,18 +169,65 @@ func _build_biome_region(
 		14.0,
 		biome,
 		seed_value,
-		-1.0
+		-0.39 if coastal else -1.0
 	)
 	if not bool(plan.get("valid", false)):
 		push_warning("Biome region %s could not build its water plan: %s" % [region_id, str(plan.get("error", "unknown"))])
 		return
 	plan["region_id"] = region_id
-	var water_nodes := WaterRegionBuilder.build_water_nodes(plan)
+	var water_nodes := WaterRegionBuilder.build_water_nodes(plan, null, false)
 	if water_nodes != null:
 		water_nodes.name = region_id + "Water"
 		add_child(water_nodes)
 	if network != null and network.has_method("register_generated_region"):
 		network.call("register_generated_region", plan)
+	_add_biome_scatter(heightmap, region_center, biome, seed_value)
+
+
+func _create_biome_albedo_texture(biome: StringName, seed_value: int) -> ImageTexture:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 700
+	var base_color := Color(0.17, 0.29, 0.15) if biome == &"coastal" else Color(0.55, 0.42, 0.27)
+	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		for x in range(32):
+			var grain := rng.randf_range(-0.055, 0.055)
+			var mottling := 0.025 * sin(float(x) * 0.8 + float(y) * 0.37)
+			image.set_pixel(x, y, Color(
+				clampf(base_color.r + grain + mottling, 0.0, 1.0),
+				clampf(base_color.g + grain + mottling, 0.0, 1.0),
+				clampf(base_color.b + grain + mottling, 0.0, 1.0),
+				1.0
+			))
+	return ImageTexture.create_from_image(image)
+
+
+func _add_biome_scatter(heightmap: Texture2D, region_center: Vector3, biome: StringName, seed_value: int) -> void:
+	var image := heightmap.get_image()
+	if image == null or image.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 900
+	var region_origin := region_center + Vector3(-32.0, 0.0, -32.0)
+	for index in range(14 if biome == &"coastal" else 18):
+		var grid_x := rng.randi_range(3, 29)
+		var grid_z := rng.randi_range(3, 29)
+		if biome == &"coastal" and grid_z > 23:
+			continue
+		var normalized_height := image.get_pixel(grid_x, grid_z).r
+		var world_position := Vector3(
+			region_origin.x + float(grid_x) * 2.0,
+			region_center.y + normalized_height * 14.0,
+			region_origin.z + float(grid_z) * 2.0
+		)
+		if biome == &"coastal":
+			if index % 3 == 0:
+				_add_tree(world_position, rng.randf_range(0.55, 0.95), rng)
+			else:
+				_add_bush(world_position, rng.randf_range(0.65, 1.1))
+		else:
+			var size := Vector3(rng.randf_range(1.0, 2.6), rng.randf_range(0.7, 1.7), rng.randf_range(1.0, 2.4))
+			_add_rock("Dryland outcrop", world_position, size, _mat(Color(0.49, 0.39, 0.27)))
 
 
 func _build_forest() -> void:
