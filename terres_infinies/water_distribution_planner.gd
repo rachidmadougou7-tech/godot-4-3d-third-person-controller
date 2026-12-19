@@ -143,6 +143,7 @@ static func build_plan(
 		# to the lake planner instead of turning every low cell into ocean.
 		var ocean_queue: Array[Vector2i] = []
 		var ocean_seen: Dictionary = {}
+		var cardinal_directions: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 		for edge_cell in ocean_edge_cells:
 			var edge_index := edge_cell.y * width + edge_cell.x
 			if not ocean_seen.has(edge_index):
@@ -151,7 +152,7 @@ static func build_plan(
 		while not ocean_queue.is_empty():
 			var current: Vector2i = ocean_queue.pop_back()
 			ocean_cells.append(current)
-			for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			for direction in cardinal_directions:
 				var neighbor_cell: Vector2i = current + direction
 				if neighbor_cell.x < 0 or neighbor_cell.x >= width or neighbor_cell.y < 0 or neighbor_cell.y >= depth:
 					continue
