@@ -157,6 +157,7 @@ func _run_terrain_test() -> void:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: mountain water plan could not generate meshes.")
 		quit(1)
 		return
+	scene_root.add_child(mountain_water)
 	var generated_waterfalls := 0
 	for water_node in mountain_water.get_children():
 		if String(water_node.name).begins_with("GeneratedWaterfall_"):
@@ -198,6 +199,7 @@ func _run_terrain_test() -> void:
 		push_error("SIMPLE_TERRAIN_LAB_FAILED: coastal plan could not generate ocean geometry.")
 		quit(1)
 		return
+	scene_root.add_child(coastal_water)
 	# A connected submerged bay must extend inland from the coast, while an
 	# enclosed low basin must not be misclassified as open ocean.
 	var ocean_test_elevations := PackedFloat32Array()
@@ -280,7 +282,6 @@ func _run_terrain_test() -> void:
 		return
 
 	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls, " coastal_ocean_tiles=", generated_ocean_tiles, " runtime_sampling=ok")
-	mountain_water.free()
 	scene_root.queue_free()
 	await process_frame
 	quit(0)
