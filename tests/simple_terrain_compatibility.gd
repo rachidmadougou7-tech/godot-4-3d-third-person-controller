@@ -37,6 +37,7 @@ func _run_terrain_test() -> void:
 	heightmap.seamless = true
 	heightmap.noise = noise
 	terrain.set("heightmap_texture", heightmap)
+	terrain.position = Vector3(0.0, -3.0, 0.0)
 	scene_root.add_child(terrain)
 
 	await process_frame
@@ -60,5 +61,24 @@ func _run_terrain_test() -> void:
 		quit(1)
 		return
 
-	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class())
+	var region_plan := WaterRegionBuilder.plan_from_heightmap(
+		heightmap,
+		terrain.global_position,
+		Vector2(64.0, 64.0),
+		14.0,
+		&"tropical_forest",
+		47201,
+		0.0
+	)
+	if not bool(region_plan.get("valid", false)):
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: terrain heightmap could not produce a biome water plan: " + str(region_plan.get("error", "unknown")))
+		quit(1)
+		return
+	var dry_ratio := float(region_plan.get("dry_land_ratio", -1.0))
+	if dry_ratio < 0.0 or dry_ratio > 1.0:
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: water plan returned an invalid dry-land ratio.")
+		quit(1)
+		return
+
+	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_plan=ok")
 	quit(0)
