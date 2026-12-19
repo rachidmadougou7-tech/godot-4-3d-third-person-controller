@@ -7,7 +7,7 @@ const JUMP_IMPULSE := 8.6
 const GRAVITY := 22.0
 const WATER_LEVEL := 0.72
 
-var world_ref: Node3D
+var world_ref
 var state: MoveState = MoveState.GROUNDED
 var camera_yaw := 0.0
 var camera_pitch := -0.18
