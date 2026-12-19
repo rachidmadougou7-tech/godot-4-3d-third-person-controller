@@ -2,9 +2,9 @@ extends CanvasLayer
 
 var player_ref
 var status_label: Label
-var _joystick: VirtualJoystick
+var _joystick: TerresInfiniesVirtualJoystick
 
-class VirtualJoystick extends Control:
+class TerresInfiniesVirtualJoystick extends Control:
 	signal vector_changed(value: Vector2)
 	var _active := false
 	var _value := Vector2.ZERO
@@ -99,7 +99,7 @@ func _build_hud() -> void:
 	region_hint.add_theme_color_override("font_color", Color(0.72, 0.86, 0.78))
 	root.add_child(region_hint)
 
-	_joystick = VirtualJoystick.new()
+	_joystick = TerresInfiniesVirtualJoystick.new()
 	_joystick.anchor_left = 0.0
 	_joystick.anchor_top = 1.0
 	_joystick.anchor_right = 0.0
