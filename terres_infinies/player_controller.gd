@@ -31,8 +31,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
-	var in_water := world_ref != null and world_ref.is_in_lake(global_position)
-	var near_cliff := world_ref != null and world_ref.is_near_cliff(global_position)
+	var in_water: bool = world_ref != null and world_ref.is_in_lake(global_position)
+	var near_cliff: bool = world_ref != null and world_ref.is_near_cliff(global_position)
 	var move_input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var local_dir := Vector3(move_input.x, 0.0, move_input.y)
 	var direction := local_dir.rotated(Vector3.UP, camera_yaw)
