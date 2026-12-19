@@ -72,7 +72,7 @@ two lake candidates for the seeded tropical-forest plan; `WaterRegionBuilder`
 turns those into five non-empty water mesh nodes. The same heightmap is also
 planned as desert and wetland, and the regression test confirms the desert
 retains a higher dry-land ratio than the wetland. This validates the data-to-mesh
-pipeline used by two playable prototype regions; the main world still needs
+pipeline used by five playable prototype regions; the main world still needs
 region streaming and additional biome coverage.
 
 
@@ -84,15 +84,18 @@ passed under the project's Godot 4.7.2 / GL Compatibility setup. The new
 biome-aware `WaterDistributionPlanner` plan. The CI lab verifies that the
 terrain chunks, collision and heightmap-to-water-plan pipeline all work.
 
-This is now connected to the playable map as a two-region prototype, not yet
-as the final streamed world. `CoastalReach` and `WesternDrylands` each use a
-64 m SimpleTerrain heightmap and register their biome water plan with
-`WaterNetwork`. Generated player sampling now returns ocean/lake/river state,
-surface height, depth limit and current. Coastal cells are flood-filled from the
-region boundary and merged into one Boujie ocean surface; sealed inland basins
-are excluded. CI checks both region creation, registration and generated-ocean
-sampling. Infinite region streaming, seamless region transitions and broader
-biome coverage remain outstanding.
+This is now connected to the playable map as a five-region prototype, not yet
+as the final streamed world. `CoastalReach`, `WesternDrylands`,
+`NorthernHighlands`, `EasternWetlands` and `SouthernCoast` each use a 64 m
+SimpleTerrain heightmap and register their water plans with `WaterNetwork`.
+Generated player sampling returns ocean/lake/river state, surface height, depth
+limit and current. The two coastal bands are flood-filled from their region
+boundaries and merged into Boujie ocean surfaces; sealed inland basins are
+excluded. A designed highland spring stream crosses an escarpment and produces
+a tested waterfall mesh. Latest CI verifies five regions, 2 coastal river paths,
+200 + 194 coastal ocean cells, 40 wetland wet cells versus 4 in the desert, and
+one materialized highland waterfall. Infinite streaming and Safari device
+performance remain unverified.
 
 ## Biome-aware distribution planner
 
