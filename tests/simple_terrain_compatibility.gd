@@ -131,5 +131,48 @@ func _run_terrain_test() -> void:
 			quit(1)
 			return
 
-	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count())
+	var cliff_image := Image.create(33, 33, false, Image.FORMAT_RF)
+	for z in range(33):
+		var v := float(z) / 32.0
+		for x in range(33):
+			var u := float(x) / 32.0
+			var height := 0.90 - v * 0.25 + absf(u - 0.5) * 0.06
+			if v >= 0.5:
+				height -= 0.28
+			cliff_image.set_pixel(x, z, Color(height, 0.0, 0.0, 1.0))
+	var cliff_heightmap := ImageTexture.create_from_image(cliff_image)
+	var mountain_plan := WaterRegionBuilder.plan_from_heightmap(
+		cliff_heightmap,
+		terrain_origin,
+		Vector2(64.0, 64.0),
+		14.0,
+		&"mountain",
+		47202,
+		0.0
+	)
+	var waterfall_edges: Array = mountain_plan.get("waterfall_edges", [])
+	if not bool(mountain_plan.get("valid", false)) or waterfall_edges.is_empty():
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: mountain cliff heightmap did not produce waterfall edges.")
+		quit(1)
+		return
+	var mountain_water := WaterRegionBuilder.build_water_nodes(mountain_plan, water_material)
+	if mountain_water == null:
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: mountain water plan could not generate meshes.")
+		quit(1)
+		return
+	var generated_waterfalls := 0
+	for water_node in mountain_water.get_children():
+		if String(water_node.name).begins_with("GeneratedWaterfall_"):
+			generated_waterfalls += 1
+			var waterfall_mesh := water_node as MeshInstance3D
+			if waterfall_mesh == null or waterfall_mesh.mesh == null or waterfall_mesh.mesh.get_surface_count() == 0:
+				push_error("SIMPLE_TERRAIN_LAB_FAILED: generated waterfall mesh is empty.")
+				quit(1)
+				return
+	if generated_waterfalls != waterfall_edges.size():
+		push_error("SIMPLE_TERRAIN_LAB_FAILED: not every planner waterfall edge became a mesh.")
+		quit(1)
+		return
+
+	print("SIMPLE_TERRAIN_LAB_OK chunks=", chunks.get_child_count(), " collision=", collision.shape.get_class(), " water_meshes=", generated_water.get_child_count(), " mountain_waterfalls=", generated_waterfalls)
 	quit(0)
