@@ -62,6 +62,25 @@ func _run_world_water_test() -> void:
 			quit(1)
 			return
 
+	# Each generated biome must receive a visible terrain-conforming trail mesh.
+	var generated_trails := 0
+	for world_node in world.get_children():
+		if String(world_node.name).begins_with("BiomeTrail_"):
+			var trail_mesh := world_node as MeshInstance3D
+			if trail_mesh == null or trail_mesh.mesh == null or trail_mesh.mesh.get_surface_count() == 0 or trail_mesh.mesh.get_faces().size() < 400:
+				push_error("WORLD_WATER_LAB_FAILED: biome trail mesh is missing or incomplete.")
+				scene_root.queue_free()
+				await process_frame
+				quit(1)
+				return
+			generated_trails += 1
+	if generated_trails != 5:
+		push_error("WORLD_WATER_LAB_FAILED: every generated biome must contain a terrain trail.")
+		scene_root.queue_free()
+		await process_frame
+		quit(1)
+		return
+
 	var plans: Array = network.get("generated_region_plans")
 	if plans.size() != 5:
 		push_error("WORLD_WATER_LAB_FAILED: WaterNetwork did not register all five generated biome plans.")
