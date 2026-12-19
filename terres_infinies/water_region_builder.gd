@@ -128,6 +128,58 @@ static func build_water_nodes(plan: Dictionary, water_material: Material = null,
 		waterfall.material_override = waterfall_material
 		waterfall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		container.add_child(waterfall)
+
+		# Add a small foaming landing surface and restrained spray at the foot
+		# of each generated drop. These remain local to the waterfall region.
+		var from_cell: Vector2i = edge.get("from", Vector2i(-1, -1))
+		var to_cell: Vector2i = edge.get("to", Vector2i(-1, -1))
+		var from_index := from_cell.y * width + from_cell.x
+		var to_index := to_cell.y * width + to_cell.x
+		if from_index >= 0 and to_index >= 0 and from_index < elevations.size() and to_index < elevations.size():
+			var landing_x := (float(from_cell.x) + float(to_cell.x)) * 0.5 * cell_size
+			var landing_z := (float(from_cell.y) + float(to_cell.y)) * 0.5 * cell_size
+			var landing_y := elevations[to_index] + 0.075 - origin.y
+
+			var plunge_foam := MeshInstance3D.new()
+			plunge_foam.name = "GeneratedWaterfallFoam_%02d" % waterfall_index
+			var foam_mesh := PlaneMesh.new()
+			foam_mesh.size = Vector2(cell_size * 2.1, cell_size * 1.35)
+			plunge_foam.mesh = foam_mesh
+			plunge_foam.position = Vector3(landing_x, landing_y, landing_z)
+			var foam_material := ShaderMaterial.new()
+			foam_material.shader = load("res://terres_infinies/plunge_pool_foam.gdshader")
+			foam_material.set_shader_parameter("foam_color", Color(0.48, 0.78, 0.79, 1.0))
+			foam_material.set_shader_parameter("foam_opacity", 0.31)
+			foam_material.set_shader_parameter("foam_speed", 1.15)
+			plunge_foam.material_override = foam_material
+			plunge_foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			container.add_child(plunge_foam)
+
+			var spray := CPUParticles3D.new()
+			spray.name = "GeneratedWaterfallSpray_%02d" % waterfall_index
+			spray.amount = 10
+			spray.lifetime = 0.72
+			spray.explosiveness = 0.0
+			spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			spray.emission_box_extents = Vector3(waterfall_width * 0.34, 0.06, waterfall_width * 0.34)
+			spray.direction = Vector3(0.0, 1.0, 0.0)
+			spray.spread = 48.0
+			spray.gravity = Vector3(0.0, -3.8, 0.0)
+			spray.initial_velocity_min = 0.65
+			spray.initial_velocity_max = 1.65
+			spray.scale_amount_min = 0.035
+			spray.scale_amount_max = 0.075
+			spray.position = Vector3(landing_x, landing_y + 0.08, landing_z)
+			var spray_mesh := SphereMesh.new()
+			spray_mesh.radius = 0.035
+			spray_mesh.height = 0.07
+			var spray_material := StandardMaterial3D.new()
+			spray_material.albedo_color = Color(0.72, 0.91, 0.94, 0.68)
+			spray_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			spray_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			spray_mesh.material = spray_material
+			spray.mesh = spray_mesh
+			container.add_child(spray)
 		waterfall_index += 1
 
 	# Merge coastal edge cells into one mesh instead of creating hundreds
