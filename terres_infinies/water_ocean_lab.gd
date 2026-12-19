@@ -93,5 +93,17 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	print("BOUJIE_WATER_LAB_OK ocean_meshes=%d lake=ok underwater=ok river=ok current=ok waterfall=ok coast=ok biome_planner=ok" % generated_meshes)
+	var fish_count := 0
+	var vegetation_count := 0
+	for child in water_network.get_children():
+		if String(child.name).begins_with("Fish_"):
+			fish_count += 1
+		if String(child.name) == "Underwater seagrass":
+			vegetation_count += 1
+	if fish_count < 6 or vegetation_count < 20 or water_network.get_node_or_null("Submerged ruin lintel") == null:
+		push_error("BOUJIE_WATER_LAB_FAILED: underwater fish, vegetation or ruins are missing.")
+		get_tree().quit(1)
+		return
+
+	print("BOUJIE_WATER_LAB_OK ocean_meshes=%d lake=ok underwater=ok river=ok current=ok waterfall=ok coast=ok biome_planner=ok ecology=ok" % generated_meshes)
 	get_tree().quit(0)

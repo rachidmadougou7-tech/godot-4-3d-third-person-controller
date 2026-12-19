@@ -25,6 +25,7 @@ func _ready() -> void:
 	_build_ocean()
 	_build_river_surface()
 	_build_waterfall()
+	_build_underwater_ecology()
 
 func sample_water(position: Vector3) -> Dictionary:
 	if absf(position.x - LAKE_CENTER.x) <= LAKE_HALF_SIZE.x and absf(position.z - LAKE_CENTER.y) <= LAKE_HALF_SIZE.y and position.y <= LAKE_SURFACE + 0.35:
@@ -196,3 +197,125 @@ func _build_waterfall() -> void:
 	material.set_shader_parameter("streak_frequency", 22.0)
 	waterfall.material_override = material
 	add_child(waterfall)
+
+func _build_underwater_ecology() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 60421
+
+	var vegetation_material := StandardMaterial3D.new()
+	vegetation_material.albedo_color = Color(0.12, 0.34, 0.20)
+	vegetation_material.roughness = 0.92
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color(0.25, 0.31, 0.29)
+	rock_material.roughness = 1.0
+	var ruin_material := StandardMaterial3D.new()
+	ruin_material.albedo_color = Color(0.34, 0.37, 0.33)
+	ruin_material.roughness = 1.0
+
+	for cluster_index in range(12):
+		var base_position: Vector3
+		if cluster_index < 6:
+			base_position = Vector3(rng.randf_range(12.0, 26.0), -3.28, rng.randf_range(-7.0, 7.0))
+		else:
+			base_position = Vector3(rng.randf_range(-28.0, 28.0), -3.72, rng.randf_range(43.0, 70.0))
+		for blade_index in range(2):
+			var blade := MeshInstance3D.new()
+			blade.name = "Underwater seagrass"
+			var blade_mesh := CylinderMesh.new()
+			blade_mesh.top_radius = 0.012
+			blade_mesh.bottom_radius = 0.028
+			blade_mesh.height = rng.randf_range(0.35, 0.62)
+			blade.mesh = blade_mesh
+			blade.material_override = vegetation_material
+			blade.position = base_position + Vector3(rng.randf_range(-0.18, 0.18), blade_mesh.height * 0.5, rng.randf_range(-0.18, 0.18))
+			blade.rotation_degrees.z = rng.randf_range(-18.0, 18.0)
+			add_child(blade)
+
+	for rock_index in range(8):
+		var rock := MeshInstance3D.new()
+		rock.name = "Underwater rock"
+		var rock_mesh := SphereMesh.new()
+		rock_mesh.radius = rng.randf_range(0.25, 0.48)
+		rock_mesh.height = rock_mesh.radius * 1.8
+		rock.mesh = rock_mesh
+		rock.material_override = rock_material
+		if rock_index < 4:
+			rock.position = Vector3(rng.randf_range(12.0, 26.0), -3.32, rng.randf_range(-8.0, 8.0))
+		else:
+			rock.position = Vector3(rng.randf_range(-26.0, 26.0), -3.78, rng.randf_range(42.0, 70.0))
+		rock.scale = Vector3(rng.randf_range(0.8, 1.5), rng.randf_range(0.55, 0.9), rng.randf_range(0.8, 1.4))
+		add_child(rock)
+
+	_add_underwater_ruins(ruin_material)
+
+	for fish_index in range(6):
+		var fish := _make_fish(fish_index)
+		add_child(fish)
+
+func _make_fish(index: int) -> Node3D:
+	var fish := Node3D.new()
+	fish.name = "Fish_%02d" % index
+	fish.set_script(load("res://terres_infinies/fish_swim.gd"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9000 + index
+	if index < 3:
+		fish.set("center", Vector3(19.0, -1.8, 0.0))
+		fish.set("swim_radius", Vector2(3.5, 2.8))
+	else:
+		fish.set("center", Vector3(0.0, -2.1, 57.0))
+		fish.set("swim_radius", Vector2(5.5, 4.0))
+	fish.set("swim_speed", rng.randf_range(0.35, 0.75))
+	fish.set("phase", rng.randf_range(0.0, TAU))
+
+	var body_material := StandardMaterial3D.new()
+	var fish_colors := [Color(0.82, 0.55, 0.24), Color(0.22, 0.55, 0.58), Color(0.68, 0.72, 0.46)]
+	body_material.albedo_color = fish_colors[index % fish_colors.size()]
+	body_material.roughness = 0.48
+
+	var body := MeshInstance3D.new()
+	body.name = "Fish body"
+	var body_mesh := SphereMesh.new()
+	body_mesh.radius = 0.2
+	body_mesh.height = 0.42
+	body.mesh = body_mesh
+	body.scale = Vector3(1.0, 0.62, 1.35)
+	body.material_override = body_material
+	fish.add_child(body)
+
+	var tail := MeshInstance3D.new()
+	tail.name = "Fish tail"
+	var tail_mesh := BoxMesh.new()
+	tail_mesh.size = Vector3(0.16, 0.035, 0.20)
+	tail.mesh = tail_mesh
+	tail.position = Vector3(0.0, 0.0, 0.25)
+	tail.material_override = body_material
+	fish.add_child(tail)
+
+	var eye_material := StandardMaterial3D.new()
+	eye_material.albedo_color = Color(0.035, 0.04, 0.035)
+	for side in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.025
+		eye_mesh.height = 0.05
+		eye.mesh = eye_mesh
+		eye.position = Vector3(0.12 * side, 0.045, -0.13)
+		eye.material_override = eye_material
+		fish.add_child(eye)
+	return fish
+
+func _add_underwater_ruins(material: StandardMaterial3D) -> void:
+	_add_underwater_box("Submerged ruin left pillar", Vector3(-2.2, -2.55, 58.0), Vector3(0.7, 2.8, 0.8), material)
+	_add_underwater_box("Submerged ruin right pillar", Vector3(2.2, -2.55, 58.0), Vector3(0.7, 2.8, 0.8), material)
+	_add_underwater_box("Submerged ruin lintel", Vector3(0.0, -1.25, 58.0), Vector3(5.0, 0.55, 0.9), material)
+	_add_underwater_box("Submerged ruin fallen stone", Vector3(3.4, -3.55, 60.0), Vector3(2.2, 0.35, 0.8), material)
+
+func _add_underwater_box(node_name: String, position: Vector3, size: Vector3, material: Material) -> void:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	instance.mesh = mesh
+	instance.position = position
+	instance.material_override = material
+	add_child(instance)

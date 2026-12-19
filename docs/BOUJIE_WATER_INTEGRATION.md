@@ -35,7 +35,9 @@ network samples lake, river and coastal-ocean regions separately and returns
 surface height, depth limit and current vectors. The player controller uses
 those samples for buoyancy, diving depth and current influence. A depth threshold
 also toggles a lightweight underwater color overlay; it does not yet include
-underwater audio, volumetric particles, fish or aquatic vegetation. These are
+underwater audio or volumetric particles. The current demo now has low-poly
+procedural fish, seagrass clusters, submerged rocks and a small underwater ruin
+as placeholders for later replacement with higher-quality assets. These are
 prototype values for this showcase map, not yet a biome-wide procedural
 distribution system.
 
