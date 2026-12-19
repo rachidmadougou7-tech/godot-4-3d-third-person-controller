@@ -156,7 +156,7 @@ func _build_biome_region(
 			var macro := macro_noise.get_noise_2d(sx, sz)
 			var ridge := 1.0 - absf(ridge_noise.get_noise_2d(sx * 0.82, sz * 0.82))
 			var detail := detail_noise.get_noise_2d(sx, sz)
-			var boundary_height := 0.214 + macro * 0.006
+			var boundary_height := 0.214 # Shared seam elevation keeps adjacent biome tiles aligned.
 			var interior_height := 0.30 + macro * 0.075 + detail * 0.012
 			match String(biome):
 				"coastal":
