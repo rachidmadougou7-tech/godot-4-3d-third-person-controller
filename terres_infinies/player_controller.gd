@@ -44,6 +44,12 @@ func _build_underwater_overlay() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.visible = false
+	var caustics := ShaderMaterial.new()
+	caustics.shader = load("res://terres_infinies/underwater_caustics.gdshader")
+	caustics.set_shader_parameter("water_tint", Color(0.015, 0.13, 0.22, 1.0))
+	caustics.set_shader_parameter("opacity", 0.30)
+	caustics.set_shader_parameter("caustic_strength", 0.085)
+	overlay.material = caustics
 	layer.add_child(overlay)
 	add_child(layer)
 	_underwater_overlay = overlay
