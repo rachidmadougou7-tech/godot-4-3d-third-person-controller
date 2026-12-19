@@ -11,6 +11,8 @@ const OCEAN_SURFACE := -0.35
 const OCEAN_START_Z := 38.0
 const OCEAN_DEPTH_LIMIT := -3.0
 
+var generated_region_plans: Array[Dictionary] = []
+
 var river_points := PackedVector3Array([
 	Vector3(-13.8, RIVER_SURFACE, -8.0),
 	Vector3(-10.0, RIVER_SURFACE, -7.8),
@@ -135,7 +137,22 @@ func _add_water_ambience(
 	add_child(player)
 	player.play()
 
+func register_generated_region(plan: Dictionary) -> bool:
+	if not bool(plan.get("valid", false)):
+		return false
+	var region_id := String(plan.get("region_id", ""))
+	if not region_id.is_empty():
+		for existing_plan in generated_region_plans:
+			if String(existing_plan.get("region_id", "")) == region_id:
+				return false
+	generated_region_plans.append(plan)
+	return true
+
 func sample_water(position: Vector3) -> Dictionary:
+	for region_plan in generated_region_plans:
+		var generated_sample := WaterRegionBuilder.sample_water(region_plan, position)
+		if bool(generated_sample.get("in_water", false)):
+			return generated_sample
 	if absf(position.x - LAKE_CENTER.x) <= LAKE_HALF_SIZE.x and absf(position.z - LAKE_CENTER.y) <= LAKE_HALF_SIZE.y and position.y <= LAKE_SURFACE + 0.35:
 		return {
 			"in_water": true,
