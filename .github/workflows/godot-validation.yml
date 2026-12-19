@@ -3,10 +3,13 @@ name: Godot validation
 on:
   push:
     branches:
-      - terres-infinies-godot-foundation
+      - main
   pull_request:
     branches:
-      - terres-infinies-godot-foundation
+      - main
+
+permissions:
+  contents: read
 
 jobs:
   validate:
